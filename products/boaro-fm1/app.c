@@ -955,13 +955,14 @@ static void drain_buttons(void)
     }
 
     if (voice.pong_active) {
-        if (buttons & lfo_mask) {
+        if (pressed & lfo_mask) {
+            stop_pong();
+            voice.lfo_hold_frames = 0;
+            voice.lfo_hold_triggered = 0;
+        } else if (buttons & lfo_mask) {
             if (voice.lfo_hold_frames < BOARO_LFO_HOLD_FRAMES)
                 ++voice.lfo_hold_frames;
         } else {
-            if ((voice.buttons & lfo_mask) && voice.lfo_hold_frames
-                && !voice.lfo_hold_triggered)
-                stop_pong();
             voice.lfo_hold_frames = 0;
             voice.lfo_hold_triggered = 0;
         }
