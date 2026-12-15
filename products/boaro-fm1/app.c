@@ -63,6 +63,20 @@ typedef struct {
     uint16_t rec_hold_frames;
     uint8_t rec_hold_triggered;
     uint8_t geddy_foot;
+    uint16_t lfo_hold_frames;
+    uint8_t lfo_hold_triggered;
+    uint8_t pong_active;
+    int16_t pong_left_y;
+    int16_t pong_right_y;
+    int16_t pong_ball_x;
+    int16_t pong_ball_y;
+    int8_t pong_ball_dx;
+    int8_t pong_ball_dy;
+    int16_t pong_note;
+    int16_t pong_last_note;
+    uint8_t pong_note_frames;
+    uint32_t pong_rng;
+    uint32_t pong_hits;
     uint16_t settings_save_delay;
     uint8_t settings_save_pending;
     uint32_t led_buttons;
@@ -101,8 +115,13 @@ enum { BOARO_MIDI_CHANNEL_MIN = 0, BOARO_MIDI_CHANNEL_MAX = 15,
 enum { BOARO_GLO_HOLD_FRAMES = 90 };
 enum { BOARO_PLAY_HOLD_FRAMES = 90 };
 enum { BOARO_REC_HOLD_FRAMES = 90 };
-enum { BOARO_SOURCE_TOUCH = 1, BOARO_SOURCE_MIDI = 2 };
+enum { BOARO_LFO_HOLD_FRAMES = 90 };
+enum { BOARO_SOURCE_TOUCH = 1, BOARO_SOURCE_MIDI = 2, BOARO_SOURCE_PONG = 3 };
 enum { BOARO_SETTINGS_SAVE_DELAY_FRAMES = 30 };
+enum { BOARO_PONG_MIN_NOTE = 29, BOARO_PONG_MAX_NOTE = 43 };
+enum { BOARO_PONG_FIELD_TOP = 20, BOARO_PONG_FIELD_BOTTOM = 220 };
+enum { BOARO_PONG_LEFT_X = 10, BOARO_PONG_RIGHT_X = 196 };
+enum { BOARO_PONG_PADDLE_HALF_HEIGHT = 24, BOARO_PONG_BALL_SIZE = 4 };
 /* fm1-base app_render() samples use a signed 24-bit render range. The
  * filtered BoarO signal is kept in a smaller internal range, so the final
  * master stage restores the eight-bit fractional headroom before handing it
@@ -736,10 +755,120 @@ static void panic_all_notes(void)
         voice.filter_state[stage] = 0;
 }
 
+static uint32_t pong_random(void)
+{
+    voice.pong_rng = voice.pong_rng * 1664525u + 1013904223u;
+    return voice.pong_rng;
+}
+
+static void pong_release_note(void)
+{
+    if (voice.pong_note >= 0) {
+        note_event(0, voice.pong_note, BOARO_SOURCE_PONG);
+        voice.pong_note = -1;
+    }
+    voice.pong_note_frames = 0;
+}
+
+static void pong_hit_sound(void)
+{
+    pong_release_note();
+    voice.pong_note = BOARO_PONG_MIN_NOTE
+        + (int16_t)(pong_random() % (BOARO_PONG_MAX_NOTE - BOARO_PONG_MIN_NOTE + 1));
+    voice.pong_last_note = voice.pong_note;
+    voice.pong_note_frames = 12;
+    note_event(1, voice.pong_note, BOARO_SOURCE_PONG);
+    ++voice.pong_hits;
+}
+
+static void start_pong(void)
+{
+    panic_all_notes();
+    voice.pong_active = 1u;
+    voice.pong_left_y = 120;
+    voice.pong_right_y = 120;
+    voice.pong_ball_x = 120;
+    voice.pong_ball_y = 120;
+    voice.pong_ball_dx = 2;
+    voice.pong_ball_dy = 1;
+    voice.pong_note = -1;
+    voice.pong_last_note = -1;
+    voice.pong_note_frames = 0;
+    voice.pong_rng = 0xB0A2A5E5u;
+    voice.pong_hits = 0;
+}
+
+static void stop_pong(void)
+{
+    pong_release_note();
+    panic_all_notes();
+    voice.pong_active = 0u;
+}
+
+static void update_pong(void)
+{
+    int16_t ball_y;
+
+    if (!voice.pong_active)
+        return;
+    if (voice.pong_note_frames) {
+        --voice.pong_note_frames;
+        if (!voice.pong_note_frames)
+            pong_release_note();
+    }
+
+    ball_y = voice.pong_ball_y;
+    if (voice.pong_right_y < ball_y - 2)
+        voice.pong_right_y += 2;
+    else if (voice.pong_right_y > ball_y + 2)
+        voice.pong_right_y -= 2;
+    voice.pong_right_y = (int16_t)boaro_clamp(
+        voice.pong_right_y, BOARO_PONG_FIELD_TOP + BOARO_PONG_PADDLE_HALF_HEIGHT,
+        BOARO_PONG_FIELD_BOTTOM - BOARO_PONG_PADDLE_HALF_HEIGHT);
+
+    voice.pong_ball_x += voice.pong_ball_dx;
+    voice.pong_ball_y += voice.pong_ball_dy;
+    if (voice.pong_ball_y <= BOARO_PONG_FIELD_TOP) {
+        voice.pong_ball_y = BOARO_PONG_FIELD_TOP;
+        voice.pong_ball_dy = 1;
+    } else if (voice.pong_ball_y >= BOARO_PONG_FIELD_BOTTOM - BOARO_PONG_BALL_SIZE) {
+        voice.pong_ball_y = BOARO_PONG_FIELD_BOTTOM - BOARO_PONG_BALL_SIZE;
+        voice.pong_ball_dy = -1;
+    }
+
+    if (voice.pong_ball_dx < 0
+        && voice.pong_ball_x <= BOARO_PONG_LEFT_X + BOARO_GEDDY_FOOT_WIDTH
+        && voice.pong_ball_x + BOARO_PONG_BALL_SIZE >= BOARO_PONG_LEFT_X
+        && voice.pong_ball_y + BOARO_PONG_BALL_SIZE >= voice.pong_left_y - BOARO_PONG_PADDLE_HALF_HEIGHT
+        && voice.pong_ball_y <= voice.pong_left_y + BOARO_PONG_PADDLE_HALF_HEIGHT) {
+        voice.pong_ball_x = BOARO_PONG_LEFT_X + BOARO_GEDDY_FOOT_WIDTH;
+        voice.pong_ball_dx = 2;
+        pong_hit_sound();
+    } else if (voice.pong_ball_dx > 0
+        && voice.pong_ball_x + BOARO_PONG_BALL_SIZE >= BOARO_PONG_RIGHT_X
+        && voice.pong_ball_x <= BOARO_PONG_RIGHT_X + BOARO_GEDDY_FOOT_WIDTH
+        && voice.pong_ball_y + BOARO_PONG_BALL_SIZE >= voice.pong_right_y - BOARO_PONG_PADDLE_HALF_HEIGHT
+        && voice.pong_ball_y <= voice.pong_right_y + BOARO_PONG_PADDLE_HALF_HEIGHT) {
+        voice.pong_ball_x = BOARO_PONG_RIGHT_X - BOARO_PONG_BALL_SIZE;
+        voice.pong_ball_dx = -2;
+        pong_hit_sound();
+    } else if (voice.pong_ball_x < 0 || voice.pong_ball_x > 240) {
+        int8_t direction = voice.pong_ball_x < 0 ? 2 : -2;
+        voice.pong_ball_x = 120;
+        voice.pong_ball_y = 120;
+        voice.pong_ball_dx = direction;
+        voice.pong_ball_dy = (pong_random() & 1u) ? 1 : -1;
+    }
+}
+
 static void drain_midi(void)
 {
     uint32_t packet;
     int port;
+    if (voice.pong_active) {
+        while (plat_midi_in(&packet, &port)) {}
+        return;
+    }
     while (plat_midi_in(&packet, &port)) {
         (void)port;
         uint16_t status_byte = (uint16_t)((packet >> 8) & 0xFFu);
@@ -771,6 +900,10 @@ static void drain_midi(void)
 static void drain_touch(void)
 {
     uint32_t keys = touch_keys();
+    if (voice.pong_active) {
+        voice.touch_keys = keys;
+        return;
+    }
     for (uint32_t k = 0; k < NKEYS; ++k) {
         uint32_t bit = 1u << k;
         int note = BOARO_PEDAL_LOW + (int)k
@@ -794,6 +927,7 @@ static void drain_buttons(void)
     uint32_t glo_mask = 1u << B_GLO;
     uint32_t play_mask = 1u << B_PLAY;
     uint32_t rec_mask = 1u << B_REC;
+    uint32_t lfo_mask = 1u << B_LFO;
 
     /* Credits are a separate input mode. Ignore the held EDIT gesture that
      * opened the page, reset it when released, and use the next EDIT hold to
@@ -815,6 +949,21 @@ static void drain_buttons(void)
             && (pressed & ((1u << B_OCTDN) | (1u << B_OCTUP)))) {
             voice.credits_page = 0;
             voice.product_screen = 0;
+        }
+        voice.buttons = buttons;
+        return;
+    }
+
+    if (voice.pong_active) {
+        if (buttons & lfo_mask) {
+            if (voice.lfo_hold_frames < BOARO_LFO_HOLD_FRAMES)
+                ++voice.lfo_hold_frames;
+        } else {
+            if ((voice.buttons & lfo_mask) && voice.lfo_hold_frames
+                && !voice.lfo_hold_triggered)
+                stop_pong();
+            voice.lfo_hold_frames = 0;
+            voice.lfo_hold_triggered = 0;
         }
         voice.buttons = buttons;
         return;
@@ -889,6 +1038,23 @@ static void drain_buttons(void)
         return;
     }
 
+    if (!voice.developer_ui) {
+        if (buttons & lfo_mask) {
+            if (voice.lfo_hold_frames < BOARO_LFO_HOLD_FRAMES)
+                ++voice.lfo_hold_frames;
+            if (voice.lfo_hold_frames >= BOARO_LFO_HOLD_FRAMES
+                && !voice.lfo_hold_triggered) {
+                start_pong();
+                voice.lfo_hold_triggered = 1u;
+                voice.buttons = buttons;
+                return;
+            }
+        } else {
+            voice.lfo_hold_frames = 0;
+            voice.lfo_hold_triggered = 0;
+        }
+    }
+
     /* REC is deliberately separate from SAVE: SAVE toggles the extended
      * Decay behavior, while a long REC press restores Variable's Bouncy
      * Bass-derived working patch. */
@@ -953,7 +1119,9 @@ static void boaro_update_lights(void)
     uint32_t bright_buttons = voice.buttons;
     uint32_t bright_keys = voice.touch_keys;
 
-    if (voice.midi_page) {
+    if (voice.pong_active) {
+        bright_buttons |= 1u << B_LFO;
+    } else if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
     } else if (voice.credits_page) {
         bright_buttons |= 1u << B_EDIT;
@@ -1038,6 +1206,14 @@ static void drain_encoders(void)
 
     if (voice.credits_page)
         return;
+    if (voice.pong_active) {
+        preset_delta = accelerated_encoder_delta(EN_PRESET, plat_enc(EN_PRESET));
+        voice.pong_left_y = (int16_t)boaro_clamp(
+            voice.pong_left_y + preset_delta * 3,
+            BOARO_PONG_FIELD_TOP + BOARO_PONG_PADDLE_HALF_HEIGHT,
+            BOARO_PONG_FIELD_BOTTOM - BOARO_PONG_PADDLE_HALF_HEIGHT);
+        return;
+    }
     if (!voice.developer_ui) {
         preset_delta = accelerated_encoder_delta(EN_PRESET, plat_enc(EN_PRESET));
         if (preset_delta)
@@ -2070,6 +2246,41 @@ static void draw_geddy_foot_mask(int32_t left, int32_t top, int color,
     }
 }
 
+static void draw_geddy_foot_mask_mirrored(int32_t left, int32_t top, int color,
+                                          uint32_t scale)
+{
+    for (uint32_t y = 0; y < BOARO_GEDDY_FOOT_HEIGHT; ++y) {
+        for (uint32_t x = 0; x < BOARO_GEDDY_FOOT_WIDTH; ++x) {
+            uint32_t mirrored_x = BOARO_GEDDY_FOOT_WIDTH - 1u - x;
+            uint32_t bit = y * ((BOARO_GEDDY_FOOT_WIDTH + 7u) / 8u)
+                + (mirrored_x >> 3);
+            if (boaro_geddy_foot_mask[bit] & (1u << (mirrored_x & 7u)))
+                cv_rect(left + (int32_t)(x * scale),
+                        top + (int32_t)(y * scale),
+                        (int32_t)scale, (int32_t)scale, color);
+        }
+    }
+}
+
+static void draw_pong(void)
+{
+    int32_t left_top = voice.pong_left_y - BOARO_PONG_PADDLE_HALF_HEIGHT;
+    int32_t right_top = voice.pong_right_y - BOARO_PONG_PADDLE_HALF_HEIGHT;
+
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(8, 8, 224, 224, C_DIM);
+    cv_rect(10, 10, 220, 220, C_BLACK);
+    cv_text(16, 16, &FONT_B, "PONG", C_HI);
+    cv_text(184, 18, &FONT_XS, "LFO EXIT", C_GRAY);
+    for (int32_t y = BOARO_PONG_FIELD_TOP; y < BOARO_PONG_FIELD_BOTTOM; y += 12)
+        cv_rect(119, y, 2, 6, C_DIM);
+    draw_geddy_foot_mask_mirrored(BOARO_PONG_LEFT_X, left_top, C_WHITE, 1u);
+    draw_geddy_foot_mask(BOARO_PONG_RIGHT_X, right_top, C_WHITE, 1u);
+    cv_rect(voice.pong_ball_x, voice.pong_ball_y,
+            BOARO_PONG_BALL_SIZE, BOARO_PONG_BALL_SIZE, C_WHITE);
+    cv_blit(0, 0);
+}
+
 static void draw_product_raster_geddy_foot(void)
 {
     static const uint8_t black_key[12] = {
@@ -2347,6 +2558,11 @@ static void draw_product_ui(void)
     static uint32_t last_filter_serial;
     uint32_t signature = product_ui_signature();
 
+    if (voice.pong_active) {
+        draw_pong();
+        return;
+    }
+
     if (voice.credits_page) {
         if (signature != last_signature)
             draw_credits_page();
@@ -2482,6 +2698,7 @@ void app_frame(void)
     drain_touch();
     drain_buttons();
     drain_encoders();
+    update_pong();
     drain_deferred_settings_save();
     boaro_update_lights();
     if (voice.developer_ui)
@@ -2573,6 +2790,19 @@ int app_expect(const char *what, int *got)
         *got = voice.midi_page;
     else if (same_text(what, "geddy_foot"))
         *got = voice.geddy_foot;
+    else if (same_text(what, "pong"))
+        *got = voice.pong_active;
+    else if (same_text(what, "pong_left_y"))
+        *got = voice.pong_left_y;
+    else if (same_text(what, "pong_hits"))
+        *got = (int)voice.pong_hits;
+    else if (same_text(what, "pong_lfo_led"))
+        *got = (voice.led_buttons & (1u << B_LFO)) ? 1 : 0;
+    else if (same_text(what, "pong_last_note"))
+        *got = voice.pong_note;
+    else if (same_text(what, "pong_note_valid"))
+        *got = voice.pong_last_note >= BOARO_PONG_MIN_NOTE
+            && voice.pong_last_note <= BOARO_PONG_MAX_NOTE;
     else if (same_text(what, "midi_channel"))
         *got = (int)voice.midi_channel + 1;
     else if (same_text(what, "settings_pending"))

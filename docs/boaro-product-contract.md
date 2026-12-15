@@ -30,6 +30,20 @@ Tune and Beat now have their documented pitch roles: Tune applies a shared
 ±1.5-semitone offset to both oscillators, while Beat applies ±2% fine tuning to
 Oscillator B. Host assertions cover both controls before hardware listening.
 
+## Pong easter egg
+
+Long-pressing `LFO` during normal Product UI operation enters a non-persistent
+Pong game. The existing 34×48 Foot of Geddy Lee raster is reused for both
+paddles: the right paddle uses the source orientation and the left paddle is
+rendered as a horizontal mirror. `PRESET` controls the left paddle vertically;
+the right paddle follows the ball with fixed, intentionally easy behavior. A
+miss resets the ball to center without a score.
+
+Paddle collisions trigger a short note selected uniformly from MIDI notes
+`29..43` inclusive (F0 through G2) using the current patch. Pong consumes
+physical and incoming MIDI notes while active, keeps `LFO` lit, and exits on a
+short LFO press. It does not change or persist BoarO settings.
+
 ## Product identity
 
 BoarO is a monophonic Taurus-inspired instrument. It has two intended styles:

@@ -75,6 +75,14 @@ channel applies to USB, TRS, and Bluetooth MIDI input. Short-press `GLO` again
 to return to Product Screen 1. The selected channel is stored with BoarO
 settings.
 
+Long-press `LFO` during normal Product UI operation to enter the Pong easter
+egg. The game uses mirrored Foot of Geddy Lee rasters as the left and right
+paddles, `PRESET` moves the left paddle, and a deliberately easy fixed-motion
+opponent controls the right paddle. Paddle hits play a random MIDI note from
+29 through 43 (F0 through G2) through the current patch. The LFO button stays
+lit while Pong is active; press it briefly to return to Product Screen 1. Pong
+does not alter or persist synth settings.
+
 External MIDI note-ons and note-offs are accepted only in MIDI range `17..72`.
 This retains BoarO's existing low boundary while extending the upper boundary
 to C5, matching the Toro reference. The range is independent of the selected

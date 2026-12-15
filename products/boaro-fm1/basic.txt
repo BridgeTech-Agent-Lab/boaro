@@ -145,6 +145,27 @@ wait 1600
 expect geddy_foot 0
 release GLO
 wait 10
+
+# The long-LFO Pong easter egg takes over PRESET for the left paddle, keeps
+# LFO lit, produces collision notes in MIDI range 29..43, and exits on a
+# later short LFO press.
+press LFO
+wait 1600
+expect pong 1
+expect pong_lfo_led 1
+expect pong_hits >0
+expect pong_note_valid 1
+turn PRESET 5
+wait 30
+expect pong_left_y 135
+release LFO
+wait 30
+press LFO
+wait 10
+release LFO
+wait 30
+expect pong 0
+
 reboot
 wait 30
 expect midi_page 0
