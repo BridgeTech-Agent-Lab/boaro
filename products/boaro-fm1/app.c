@@ -2154,7 +2154,7 @@ static void draw_product_raster_volume_graph(void)
         marker_x = boaro_clamp(marker_x, 19, 151);
         int32_t marker_y = 205 - (int32_t)(current * 39u / 127u);
         marker_y = boaro_clamp(marker_y, 166, 205);
-        cv_rect(marker_x - 1, marker_y - 1, 3, 3, boaro_ui_colors[6]);
+        cv_rect(marker_x - 4, marker_y - 4, 9, 9, boaro_ui_colors[6]);
     }
 }
 
