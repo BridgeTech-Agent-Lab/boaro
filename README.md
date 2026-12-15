@@ -4,6 +4,8 @@ BoarO is a retro low-register bass synthesizer for the M-VAVE FM-1, created
 by Haze Anderson under BridgeTech Dynamics. It is built on a pinned native
 FM-1 Foundation snapshot and the open-source `fm1-base` packaging path.
 
+![BoarO splash screen](boaro-splash-master.png)
+
 ## Current status
 
 This repository is the new BoarO release home. The migration snapshot is
