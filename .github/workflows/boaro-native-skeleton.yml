@@ -583,6 +583,7 @@ jobs:
           grep -Fq 'product_big_filter' boaro/app.c
           grep -Fq 'static const uint8_t role[] = {2u, 3u, 4u, 5u, 6u};' boaro/app.c
           grep -Fq 'i == 2u ? 4u : i == 3u ? 5u : 6u' boaro/app.c
+          grep -Fq 'sustain > current ? sustain - current : 0u' boaro/app.c
           grep -Fq 'static void boaro_update_lights(void)' boaro/app.c
           grep -Fq 'plat_lights(bright_buttons, bright_keys' boaro/app.c
           grep -Fq 'expect led_keys 1' boaro/tests/basic.txt
@@ -688,6 +689,7 @@ jobs:
               "boaro_product_ui_static_volume_graphic true\n"
               "boaro_product_ui_graphics true\n"
               "boaro_dynamic_volume_envelope_display true\n"
+              "boaro_volume_envelope_marker_direction true\n"
               "boaro_tune_control true\n"
               "boaro_beat_control true\n"
               "boaro_filter_contour_controls true\n"

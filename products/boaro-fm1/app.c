@@ -2146,8 +2146,11 @@ static void draw_product_raster_volume_graph(void)
         else if (voice.envelope_stage == BOARO_ENV_SUSTAIN)
             marker_x += (int32_t)(attack_span + sustain_span / 2u);
         else if (voice.envelope_stage == BOARO_ENV_DECAY_RELEASE && sustain)
+            /* Release starts at the left edge of the drawn decay slope and
+             * moves right as the held envelope level falls toward zero. */
             marker_x += (int32_t)(attack_span + sustain_span
-                + (current * decay_span / sustain));
+                + ((sustain > current ? sustain - current : 0u)
+                   * decay_span / sustain));
         marker_x = boaro_clamp(marker_x, 19, 151);
         int32_t marker_y = 205 - (int32_t)(current * 39u / 127u);
         marker_y = boaro_clamp(marker_y, 166, 205);
