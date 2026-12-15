@@ -204,6 +204,7 @@ jobs:
           cp project/products/boaro-fm1/ui/boaro_geddy_foot_assets.h fm1-base/boaro/ui/boaro_geddy_foot_assets.h
           cp project/products/boaro-fm1/basic.txt fm1-base/boaro/tests/basic.txt
           mkdir -p fm1-base/boaro/framework
+          cp project/framework/control.h fm1-base/boaro/framework/control.h
           cp project/framework/fx.h fm1-base/boaro/framework/fx.h
           python3 - <<'PY'
           from pathlib import Path
@@ -501,6 +502,7 @@ jobs:
           packages=(boaro/build/*.fwsc)
           test "${#packages[@]}" -eq 1
           test -s boaro/build/firmware.json
+          test -s boaro/framework/control.h
           test -s boaro/framework/fx.h
           grep -Fq 'germanium_od_process' boaro/app.c
           grep -Fq 'Gain increases the drive' boaro/app.c
