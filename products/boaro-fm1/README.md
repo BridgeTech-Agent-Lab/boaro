@@ -25,15 +25,13 @@ encoder change, before the brief save-settle period completes, discards that
 unsaved change. Big Filter, Glide, Decay, and the performance octave are not
 persisted.
 
-The canonical release version is defined in `version.h` as `1.0.2`; the splash
+The canonical release version is defined in `version.h` as `1.0.3`; the splash
 renders the compact display form `VERSION: 1.0` in the lower-right position
 shown by `docs/ui/boaro/boaro-splash-version-position.png`.
 BoarO's community identity namespace is `FM-1_7265`: development packages
 report `FM-1_726500`, and release packages append the three two-digit version
-components. For example, the next package built as version `1.0.3` will report
-`FM-1_7265010003`. The already-published v1.0.2 package retains its original
-`FM-1_1200` identity. The replacement release from this repository will use
-`FM-1_7265010003`.
+components. This release reports `FM-1_7265010003`; the earlier v1.0.2 package
+retains its original `FM-1_1200` identity.
 The Developer UI identifies a build as `BOARO 1.0 g<short-commit>`. CI
 generates that commit identity; standalone local builds use `local`.
 During normal operation, holding `EDIT` for approximately 1.5 seconds opens a
@@ -52,9 +50,8 @@ The full-color BoarO splash is also a 240×240 packed raster generated from
 deterministic C-header generators live in `ui/` and
 `tools/generate_boaro_ui_assets.py` / `tools/generate_boaro_splash_assets.py`.
 It is displayed once through fm1-base's `APP_SPLASH` hook for approximately
-three seconds before the Product or Developer UI starts. The forthcoming
-`boaro-v1.0.3` package is intended to preserve that behavior while its exact
-release artifact receives the new repository identity.
+three seconds before the Product or Developer UI starts. The `boaro-v1.0.3`
+package preserves that behavior while using the new repository identity.
 
 The physical control LEDs use fm1-base's multiplexed light layers. BoarO gives
 the panel and keybed a low glow, promotes active Glide, Decay, Octave, page,

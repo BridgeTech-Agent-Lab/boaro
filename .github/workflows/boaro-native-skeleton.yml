@@ -526,7 +526,7 @@ jobs:
           grep -Fq '#include "ui/boaro_splash_assets.h"' boaro/app.c
           grep -Fq '#include "version.h"' boaro/app.c
           grep -Fq '#include "build_id.h"' boaro/app.c
-          grep -Fq '#define BOARO_VERSION "1.0.2"' boaro/version.h
+          grep -Fq '#define BOARO_VERSION "1.0.3"' boaro/version.h
           grep -Fq '#define BOARO_VERSION_LABEL "VERSION: " BOARO_VERSION_DISPLAY' boaro/version.h
           grep -Fq 'draw_boaro_splash' boaro/app.c
           grep -Fq '#define APP_SPLASH' boaro/app.h
