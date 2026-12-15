@@ -8,6 +8,7 @@ on:
       - 'boaro-v*'
     paths:
       - "products/boaro-fm1/**"
+      - "framework/**"
       - "docs/ui/boaro/foot-print.png"
       - "tools/generate_boaro_geddy_foot_asset.py"
       - "install.html"
@@ -177,6 +178,15 @@ jobs:
           cat "$RUNNER_TEMP/boaro_build_id.h"
           cat "$RUNNER_TEMP/boaro_identity.h"
 
+      - name: Test synced Foundation FX shell
+        working-directory: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c99 -Wall -Wextra -Werror -I. \
+            framework/fx_test.c -o /tmp/boaro-fx-test
+          /tmp/boaro-fx-test
+
       - name: Overlay the BoarO product skeleton
         shell: bash
         run: |
@@ -192,6 +202,8 @@ jobs:
           cp project/products/boaro-fm1/ui/boaro_splash_assets.h fm1-base/boaro/ui/boaro_splash_assets.h
           cp project/products/boaro-fm1/ui/boaro_geddy_foot_assets.h fm1-base/boaro/ui/boaro_geddy_foot_assets.h
           cp project/products/boaro-fm1/basic.txt fm1-base/boaro/tests/basic.txt
+          mkdir -p fm1-base/boaro/framework
+          cp project/framework/fx.h fm1-base/boaro/framework/fx.h
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -488,6 +500,7 @@ jobs:
           packages=(boaro/build/*.fwsc)
           test "${#packages[@]}" -eq 1
           test -s boaro/build/firmware.json
+          test -s boaro/framework/fx.h
           grep -Fq 'phase_increment' boaro/app.c
           grep -Fq 'BOARO_PAGE_FILTER' boaro/app.c
           grep -Fq 'phase_increment_b' boaro/app.c

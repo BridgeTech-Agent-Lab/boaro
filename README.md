@@ -34,8 +34,8 @@ links will be updated only after the tagged CI build succeeds.
 
 The `foundation/` and `framework/` directories preserve the reusable native
 services used while developing BoarO: encoder acceleration, gestures, MIDI
-policy, display infrastructure, LED composition, panic handling, and the
-full-canvas display behavior. BoarO's product layer is intentionally kept as
+policy, display infrastructure, LED composition, panic handling, the
+audio-neutral FX shell, and the full-canvas display behavior. BoarO's product layer is intentionally kept as
 a snapshot so future Foundation changes cannot silently alter a released
 instrument.
 
