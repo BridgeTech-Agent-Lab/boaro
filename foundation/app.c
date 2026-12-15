@@ -1,0 +1,501 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+#include "app.h"
+
+#include <stddef.h>
+#include "framework/control.h"
+#include "framework/display.h"
+#include "framework/encoder.h"
+#include "framework/gesture.h"
+#include "framework/led.h"
+#include "framework/midi.h"
+#include "touch.h"
+#include "ui/foundation_splash_assets.h"
+
+typedef struct {
+    uint32_t phase;
+    uint32_t phase_increment;
+    uint32_t envelope;
+    int note;
+    int gate;
+    uint8_t held[128];
+    uint32_t held_count;
+    uint32_t touch_keys;
+    int16_t touch_notes[NKEYS];
+    int8_t octave;
+    FmGestureRouter gestures;
+    int32_t encoders[NE];
+    FmEncoderAcceleration encoder_acceleration[NE];
+    FmDisplayState display;
+    FmLedFrame leds;
+} FoundationOscillator;
+
+static FoundationOscillator voice;
+
+enum { FOUNDATION_PLAY_HOLD_FRAMES = 90 };
+enum { FOUNDATION_CONTROL_COUNT = NE };
+enum { FOUNDATION_DEVELOPER_MODE = 1 };
+enum { FOUNDATION_OCTAVE_MIN = -4, FOUNDATION_OCTAVE_MAX = 4 };
+
+static const FmMidiNoteRange foundation_midi_range = {
+    FM_MIDI_NOTE_MIN, FM_MIDI_NOTE_MAX
+};
+static const uint8_t foundation_midi_channel = FM_MIDI_CHANNEL_OMNI;
+
+static const FmControlDescriptor foundation_controls[FOUNDATION_CONTROL_COUNT] = {
+    {0, "SELECT", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {1, "ALGO", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {2, "PRESET", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {3, "K1", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {4, "K2", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {5, "K3", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED},
+    {6, "K4", "detents", -64, 63, 0, FM_CONTROL_EDITABLE | FM_CONTROL_SIGNED}
+};
+
+/* Phase increments for C0 through B0 at the native template audio rate. */
+static const uint32_t semitone_increment[12] = {
+    1592507u, 1687203u, 1787529u, 1893821u,
+    2006434u, 2125742u, 2252146u, 2386065u,
+    2527948u, 2678268u, 2837526u, 3006254u
+};
+
+static uint32_t note_phase_increment(int note)
+{
+    int octave = note / 12;
+    return semitone_increment[note % 12] << octave;
+}
+
+static void foundation_panic(void)
+{
+    voice.phase_increment = 0;
+    voice.envelope = 0;
+    voice.note = -1;
+    voice.gate = 0;
+    voice.held_count = 0;
+    voice.touch_keys = touch_keys();
+    for (uint32_t k = 0; k < NKEYS; ++k)
+        voice.touch_notes[k] = -1;
+}
+
+/* Return numerator / denominator in Q16.16 without 64-bit division. Both
+ * arguments are non-negative and numerator is no greater than denominator. */
+static uint32_t ratio_q16(uint32_t numerator, uint32_t denominator)
+{
+    uint32_t result = 0;
+
+    for (uint32_t bit = 0; bit < 16u; ++bit) {
+        numerator <<= 1;
+        result <<= 1;
+        if (numerator >= denominator) {
+            numerator -= denominator;
+            result |= 1u;
+        }
+    }
+    return result;
+}
+
+/* Fixed-point PolyBLEP correction for the saw discontinuity. The phase and
+ * increment are Q0.32; the intermediate correction uses Q16.16. */
+static int32_t poly_blep(uint32_t phase, uint32_t increment)
+{
+    const uint32_t one = 65536u;
+    uint32_t x, square;
+    int32_t correction;
+
+    if (!increment)
+        return 0;
+    if (phase < increment) {
+        x = ratio_q16(phase, increment);
+        square = (x * x) >> 16;
+        correction = (int32_t)(2u * x) - (int32_t)square - (int32_t)one;
+        return correction >> 1;
+    }
+    if (phase > 0xFFFFFFFFu - increment) {
+        x = ratio_q16(~phase + 1u, increment);
+        square = (x * x) >> 16;
+        correction = (int32_t)square - (int32_t)(2u * x) + (int32_t)one;
+        return correction >> 1;
+    }
+    return 0;
+}
+
+static void note_event(int on, int note)
+{
+    if (note < 0 || note > 127)
+        return;
+
+    if (on) {
+        if (voice.held_count < sizeof voice.held)
+            voice.held[voice.held_count++] = (uint8_t)note;
+        voice.note = note;
+        voice.phase_increment = note_phase_increment(note);
+        voice.gate = 1;
+    } else {
+        size_t index = 0;
+        while (index < voice.held_count && voice.held[index] != note)
+            ++index;
+        if (index < voice.held_count) {
+            --voice.held_count;
+            for (; index < voice.held_count; ++index)
+                voice.held[index] = voice.held[index + 1];
+        }
+        if (voice.held_count) {
+            voice.note = voice.held[voice.held_count - 1];
+            voice.phase_increment = note_phase_increment(voice.note);
+        } else {
+            voice.note = -1;
+            voice.gate = 0;
+        }
+    }
+}
+
+static void drain_midi(void)
+{
+    uint32_t packet;
+    int port;
+    while (plat_midi_in(&packet, &port)) {
+        FmMidiMessage message;
+        (void)port;
+        if (!fm_midi_decode_packet(packet, &message))
+            continue;
+        if (fm_midi_is_panic(&message)) {
+            foundation_panic();
+            continue;
+        }
+        if ((message.status == 0x80u || message.status == 0x90u) &&
+            !fm_midi_note_allowed(message.data1, &foundation_midi_range,
+                                  FOUNDATION_DEVELOPER_MODE))
+            continue;
+        if (!fm_midi_channel_allowed(message.channel, foundation_midi_channel,
+                                     FOUNDATION_DEVELOPER_MODE))
+            continue;
+        int note = (int)message.data1;
+        int velocity = (int)message.data2;
+        if (message.status == 0x90u && velocity)
+            note_event(1, note);
+        else if (message.status == 0x80u
+                 || (message.status == 0x90u && !velocity))
+            note_event(0, note);
+    }
+}
+
+static void drain_touch(void)
+{
+    uint32_t keys = touch_keys();
+    for (uint32_t k = 0; k < NKEYS; ++k) {
+        uint32_t bit = 1u << k;
+        int note = 53 + (int)k + 12 * voice.octave;
+        if ((keys & bit) && !(voice.touch_keys & bit)) {
+            voice.touch_notes[k] = (int16_t)note;
+            note_event(1, note);
+        } else if (!(keys & bit) && (voice.touch_keys & bit)) {
+            note_event(0, voice.touch_notes[k]);
+            voice.touch_notes[k] = -1;
+        }
+    }
+    voice.touch_keys = keys;
+}
+
+static void drain_buttons(void)
+{
+    FmGestureEvents events = fm_gesture_update(
+        &voice.gestures, plat_buttons(), FOUNDATION_PLAY_HOLD_FRAMES);
+
+    if (events.long_press & (1u << B_PLAY))
+        foundation_panic();
+    if (events.pressed & (1u << B_OCTDN)) {
+        if (voice.octave > FOUNDATION_OCTAVE_MIN)
+            --voice.octave;
+    }
+    if (events.pressed & (1u << B_OCTUP)) {
+        if (voice.octave < FOUNDATION_OCTAVE_MAX)
+            ++voice.octave;
+    }
+}
+
+static void drain_encoders(void)
+{
+    for (uint32_t role = 0; role < NE; ++role) {
+        const FmControlDescriptor *control = &foundation_controls[role];
+        int32_t delta = fm_encoder_accelerated_delta(
+            &voice.encoder_acceleration[role], plat_enc((int)role));
+        voice.encoders[role] = fm_control_clamp(
+            control, voice.encoders[role] + delta);
+    }
+}
+
+static void update_lights(void)
+{
+    const uint32_t all_buttons = (1u << NB) - 1u;
+    const uint32_t all_keys = (1u << NKEYS) - 1u;
+    const uint32_t buttons = voice.gestures.previous;
+    uint32_t midi_keys = 0u;
+    int base_note = 53 + 12 * voice.octave;
+
+    if (voice.gate && voice.note >= base_note &&
+        voice.note < base_note + NKEYS)
+        midi_keys |= 1u << (voice.note - base_note);
+    fm_led_compose(&voice.leds, all_buttons, all_keys, buttons,
+                   voice.touch_keys, midi_keys, 1);
+    plat_lights(voice.leds.bright_buttons, voice.leds.bright_keys,
+                voice.leds.dim_buttons, voice.leds.dim_keys,
+                voice.leds.enabled);
+}
+
+void app_init(void)
+{
+    voice = (FoundationOscillator){0};
+    voice.note = -1;
+    for (uint32_t k = 0; k < NKEYS; ++k)
+        voice.touch_notes[k] = -1;
+}
+
+void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+{
+    const uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
+    drain_midi();
+
+    for (uint32_t i = 0; i < n; ++i) {
+        int32_t saw = (int32_t)(voice.phase >> 16) - 32768;
+        saw -= poly_blep(voice.phase, voice.phase_increment);
+        voice.phase += voice.phase_increment;
+
+        if (voice.gate)
+            voice.envelope = voice.envelope > 65280u ? 65535u : voice.envelope + 256u;
+        else if (voice.envelope > 0u)
+            voice.envelope = voice.envelope > 1323u ? voice.envelope - 1323u : 0u;
+
+        uint32_t amplitude = (voice.envelope * master + 2048u) >> 12;
+        int32_t sample = (saw * (int32_t)amplitude) >> 8;
+        lr[2 * i] = sample;
+        lr[2 * i + 1] = sample;
+    }
+}
+
+void app_panic(void) { app_init(); }
+
+static void foundation_int_text(int32_t value, char *out)
+{
+    char digits[12];
+    int count = 0;
+    uint32_t magnitude = (uint32_t)(value < 0 ? -value : value);
+
+    do {
+        digits[count++] = (char)('0' + magnitude % 10u);
+        magnitude /= 10u;
+    } while (magnitude && count < (int)sizeof digits);
+
+    if (value < 0)
+        *out++ = '-';
+    while (count)
+        *out++ = digits[--count];
+    *out = 0;
+}
+
+static void foundation_note_name(int32_t note, char *out)
+{
+    static const char *const pitch_name[12] = {
+        "C", "C#", "D", "D#", "E", "F",
+        "F#", "G", "G#", "A", "A#", "B"
+    };
+    const char *name = pitch_name[note % 12];
+    int octave = note / 12;
+
+    while (*name)
+        *out++ = *name++;
+    *out++ = (char)('0' + octave);
+    *out = 0;
+}
+
+static void draw_foundation_splash_row(const uint8_t *row, uint32_t y)
+{
+    uint32_t x = 0;
+    while (x < foundation_splash_width) {
+        uint32_t color_index = (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+        uint32_t start = x++;
+        while (x < foundation_splash_width
+               && (((row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu)
+                   == color_index))
+            ++x;
+        cv_rect((int32_t)start, (int32_t)y, (int32_t)(x - start), 1,
+                foundation_splash_colors[color_index]);
+    }
+}
+
+static void draw_foundation_splash(void)
+{
+    static uint8_t window[4096];
+    static uint8_t row[120];
+    uint32_t input = 0;
+    uint32_t output = 0;
+    uint32_t window_position = 0;
+    uint32_t row_bytes = 0;
+    uint8_t control = 0;
+    uint8_t control_bits = 0;
+
+    cv_begin(foundation_splash_width, foundation_splash_height,
+             foundation_splash_colors[0]);
+    while (output < foundation_splash_width * foundation_splash_height
+           && input < foundation_splash_data_size) {
+        if (!control_bits) {
+            control = foundation_splash_data[input++];
+            control_bits = 8;
+        }
+        if (control & 1u) {
+            uint8_t value = foundation_splash_data[input++];
+            window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == 120u) {
+                draw_foundation_splash_row(row, (output / 120u) - 1u);
+                row_bytes = 0;
+            }
+        } else {
+            uint32_t offset = ((uint32_t)foundation_splash_data[input] << 4)
+                | ((uint32_t)foundation_splash_data[input + 1u] >> 4);
+            uint32_t length = (foundation_splash_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t i = 0; i < length
+                         && output < foundation_splash_width * foundation_splash_height;
+                 ++i) {
+                uint8_t value = window[(window_position - offset) & 4095u];
+                window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == 120u) {
+                    draw_foundation_splash_row(row, (output / 120u) - 1u);
+                    row_bytes = 0;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+    cv_blit(0, 0);
+}
+
+void app_splash(void)
+{
+    draw_foundation_splash();
+#ifndef PLAT_HOST
+    fm1_delay_ms(3000u);
+#endif
+}
+
+static void draw_ui(void)
+{
+    char value[16];
+    char note_name[4];
+    int32_t note = voice.note;
+    uint32_t master = plat_master() * 100u / 4096u;
+    static const char *const encoder_name[NE] = {"SELECT", "ALGO", "PRESET", "K1", "K2", "K3", "K4"};
+    uint32_t signature = 2166136261u;
+
+    signature = fm_display_signature_mix(signature, (uint32_t)(note + 1));
+    signature = fm_display_signature_mix(signature, voice.gate);
+    signature = fm_display_signature_mix(signature, voice.octave);
+    signature = fm_display_signature_mix(signature, master);
+    for (uint32_t role = 0; role < NE; ++role)
+        signature = fm_display_signature_mix(
+            signature, (uint32_t)voice.encoders[role]);
+    if (!fm_display_should_redraw(&voice.display, signature))
+        return;
+
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_text(8, 10, &FONT_B, "FM1 FOUNDATION", C_HI);
+
+    cv_text(8, 48, &FONT_XS, "NOTE", C_GRAY);
+    if (note >= 0) {
+        foundation_int_text(note, value);
+        cv_text(48, 48, &FONT_B, value, C_HI);
+        foundation_note_name(note, note_name);
+        cv_text(78, 48, &FONT_B, note_name, C_HI);
+    } else {
+        cv_text(48, 48, &FONT_B, "--", C_DIM);
+    }
+
+    cv_text(128, 48, &FONT_XS, "MASTER", C_GRAY);
+    foundation_int_text((int32_t)master, value);
+    cv_text(188, 48, &FONT_B, value, C_HI);
+    cv_text(218, 48, &FONT_XS, "%", C_WHITE);
+
+    for (uint32_t role = 0; role < NE; ++role) {
+        int32_t display_role = role < 3u ? role : role - 3u;
+        int32_t x = role < 3u
+            ? 8 + display_role * 77
+            : 8 + display_role * 58;
+        int32_t y = role < 3u ? 90 : 140;
+        cv_text(x, y, &FONT_XS, encoder_name[role], C_GRAY);
+        foundation_int_text(voice.encoders[role], value);
+        cv_text(x, y + 12, &FONT_XS, value, C_HI);
+    }
+
+    cv_text(8, 205, &FONT_XS, "KEYBED / MIDI", voice.gate ? C_HI : C_GRAY);
+    cv_text(160, 205, &FONT_XS, "OCT", C_GRAY);
+    foundation_int_text(voice.octave, value);
+    cv_text(186, 205, &FONT_XS, value, C_HI);
+    cv_blit(0, 0);
+}
+
+void app_ui_init(void)
+{
+    touch_on(1);
+    lcd_fill(0, 0, 240, 240, C_BLACK);
+}
+void app_frame(void)
+{
+    touch_poll();
+    drain_touch();
+    drain_buttons();
+    drain_encoders();
+    update_lights();
+    draw_ui();
+}
+void app_input_only(void) {}
+void app_say(const char *a, const char *b) { (void)a; (void)b; }
+
+static int same_text(const char *a, const char *b)
+{
+    while (*a && *a == *b) {
+        ++a;
+        ++b;
+    }
+    return *a == *b;
+}
+
+int app_expect(const char *what, int *got)
+{
+    if (same_text(what, "note"))
+        *got = voice.note;
+    else if (same_text(what, "held"))
+        *got = (int)voice.held_count;
+    else if (same_text(what, "octave"))
+        *got = voice.octave;
+    else if (same_text(what, "led_buttons"))
+        *got = (int)voice.leds.bright_buttons;
+    else if (same_text(what, "led_keys"))
+        *got = (int)voice.leds.bright_keys;
+    else if (same_text(what, "control_count"))
+        *got = FOUNDATION_CONTROL_COUNT;
+    else if (what[0] == 'c' && what[1] == 'o' && what[2] == 'n'
+             && what[3] == 't' && what[4] == 'r' && what[5] == 'o'
+             && what[6] == 'l' && what[7] >= '0' && what[7] <= '6'
+             && what[8] == '_' && what[9] == 'm' && what[10] == 'i'
+             && what[11] == 'n' && what[12] == 0)
+        *got = foundation_controls[what[7] - '0'].minimum;
+    else if (what[0] == 'c' && what[1] == 'o' && what[2] == 'n'
+             && what[3] == 't' && what[4] == 'r' && what[5] == 'o'
+             && what[6] == 'l' && what[7] >= '0' && what[7] <= '6'
+             && what[8] == '_' && what[9] == 'm' && what[10] == 'a'
+             && what[11] == 'x' && what[12] == 0)
+        *got = foundation_controls[what[7] - '0'].maximum;
+    else if (what[0] == 'e' && what[1] == 'n' && what[2] == 'c' && what[3] >= '0' && what[3] <= '6'
+             && what[4] == 0)
+        *got = voice.encoders[what[3] - '0'];
+    else if (same_text(what, "app_name"))
+        *got = 10;
+    else
+        return 0;
+    return 1;
+}
