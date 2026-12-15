@@ -611,7 +611,7 @@ jobs:
           grep -Fq 'draw_geddy_foot_mask_mirrored' boaro/app.c
           grep -Fq 'expect pong_hits >0' boaro/tests/basic.txt
           grep -Fq 'expect pong_note_valid 1' boaro/tests/basic.txt
-          grep -Fq 'pressed & lfo_mask' boaro/app.c
+          grep -Fq 'pong_wait_lfo_release' boaro/app.c
           grep -Fq 'held_source' boaro/app.c
           grep -Fq 'status == 0xB0u && note == 123' boaro/app.c
           grep -Fq 'status == 0xB0u && note == 120' boaro/app.c
