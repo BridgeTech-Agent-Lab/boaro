@@ -75,13 +75,13 @@ turn K1 5
 expect product_b_freq 8
 turn K1 -5
 turn K2 5
-expect product_sustain 127
+expect product_attack 5
 turn K2 -5
 turn K3 5
-expect product_decay 30
+expect product_sustain 127
 turn K3 -5
 turn K4 5
-expect product_attack 5
+expect product_decay 30
 turn K4 -5
 tap SEL
 wait 30

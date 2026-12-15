@@ -181,7 +181,7 @@ SELECT for Cutoff and Knobs 1–4 for Emphasis, Contour Attack, Contour Decay,
 and Contour Amount.
 
 R59 preserves Performance routing and refines the other two screens: Volume
-uses K2/K3/K4 for Sustain, Decay, and Attack respectively; Filter uses
+uses K2/K3/K4 for Attack, Sustain, and Decay respectively; Filter uses
 K2/K3/K4 for Contour Attack, Contour Decay, and Contour Amount respectively.
 
 ## Product UI wireframes

@@ -1051,8 +1051,8 @@ static void drain_encoders(void)
                 } else if (role >= 3u) {
                     page = BOARO_PAGE_PITCH;
                     target_role = role == 3u ? 3u
-                        : role == 4u ? 5u
-                        : role == 5u ? 6u : 4u;
+                        : role == 4u ? 4u
+                        : role == 5u ? 5u : 6u;
                 } else {
                     continue;
                 }
@@ -1510,15 +1510,15 @@ static void draw_product_screen_volume(void)
     draw_product_card(124, 29, 112, "B FREQ", 0,
                       voice.page_values[BOARO_PAGE_PITCH][3], 1,
                       product_control_live(BOARO_PAGE_PITCH, 3) ? C_WHITE : C_DIM);
-    draw_product_card(4, 80, 74, "SUSTAIN", "VOLUME",
-                      voice.page_values[BOARO_PAGE_PITCH][5], 0,
-                      product_control_live(BOARO_PAGE_PITCH, 5) ? C_WHITE : C_DIM);
-    draw_product_card(83, 80, 74, "DECAY", "VOLUME",
-                      voice.page_values[BOARO_PAGE_PITCH][6], 0,
-                      product_control_live(BOARO_PAGE_PITCH, 6) ? C_WHITE : C_DIM);
-    draw_product_card(162, 80, 74, "ATTACK", "VOLUME",
+    draw_product_card(4, 80, 74, "ATTACK", "VOLUME",
                       voice.page_values[BOARO_PAGE_PITCH][4], 0,
                       product_control_live(BOARO_PAGE_PITCH, 4) ? C_WHITE : C_DIM);
+    draw_product_card(83, 80, 74, "SUSTAIN", "VOLUME",
+                      voice.page_values[BOARO_PAGE_PITCH][5], 0,
+                      product_control_live(BOARO_PAGE_PITCH, 5) ? C_WHITE : C_DIM);
+    draw_product_card(162, 80, 74, "DECAY", "VOLUME",
+                      voice.page_values[BOARO_PAGE_PITCH][6], 0,
+                      product_control_live(BOARO_PAGE_PITCH, 6) ? C_WHITE : C_DIM);
 }
 
 static void draw_product_screen_filter(void)
@@ -1746,7 +1746,7 @@ static int32_t product_value_for_screen(uint32_t screen, uint32_t slot)
             BOARO_PAGE_FILTER, BOARO_PAGE_PITCH, BOARO_PAGE_PITCH,
             BOARO_PAGE_PITCH, BOARO_PAGE_PITCH,
         };
-        static const uint8_t role[] = {2u, 3u, 5u, 6u, 4u};
+        static const uint8_t role[] = {2u, 3u, 4u, 5u, 6u};
         return slot < 5u ? voice.page_values[page[slot]][role[slot]] : 0;
     }
     {
@@ -2240,7 +2240,7 @@ static void draw_product_raster_live(uint32_t screen)
             draw_product_raster_slider(x[i], product_value_for_screen(screen, i), bipolar,
                                        product_control_live(
                                            screen == 1u ? (i == 0u ? BOARO_PAGE_FILTER : BOARO_PAGE_PITCH) : BOARO_PAGE_FILTER,
-                                           screen == 1u ? (i == 0u ? 2u : i == 1u ? 3u : i == 2u ? 5u : i == 3u ? 6u : 4u)
+                                           screen == 1u ? (i == 0u ? 2u : i == 1u ? 3u : i == 2u ? 4u : i == 3u ? 5u : 6u)
                                                         : (i == 0u ? 0u : i == 1u ? 3u : i == 2u ? 5u : i == 3u ? 6u : 4u))
                                            ? boaro_ui_colors[6] : boaro_ui_colors[7]);
         }
