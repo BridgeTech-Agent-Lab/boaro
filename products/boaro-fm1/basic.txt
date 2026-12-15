@@ -65,20 +65,6 @@ turn K3 -5
 turn K4 -5
 expect product_big_filter 122
 turn K4 5
-turn K1 5
-expect product_tune 5
-press SAVE
-wait 100
-expect mode 0
-expect product_tune 0
-expect product_beat 16
-expect product_b_freq 3
-expect product_sustain 127
-expect product_decay 25
-expect product_big_filter 122
-release SAVE
-wait 20
-expect decay 0
 tap SEL
 wait 30
 expect product_screen 1

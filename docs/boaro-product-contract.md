@@ -132,7 +132,7 @@ parameter.
 | OCT+ | Select high performance range |
 | FX / ARP / ENV / LFO | Reserved for future features |
 | HOME | Glide |
-| SAVE / REC | Short press: Decay; long press in Variable: restore Bouncy Bass |
+| SAVE | Decay |
 
 The `PRESET` encoder cycles Variable, Toro, Tuba, and Bass and saves the
 selected mode. It is not a Product UI parameter. Developer UI retains its
