@@ -23,7 +23,9 @@ preset and the Variable working controls after power-up. Big Filter starts
 fully open at `127` on power-up. Turning the unit off immediately after an
 encoder change, before the brief save-settle period completes, discards that
 unsaved change. Big Filter, Glide, Decay, and the performance octave are not
-persisted.
+persisted. During normal operation, a long press of `REC` restores Variable to
+its Bouncy Bass-derived starting state without changing the global Big Filter;
+`SAVE` remains the independent Decay toggle.
 
 The canonical release version is defined in `version.h` as `1.0.3`; the splash
 renders the compact display form `VERSION: 1.0` in the lower-right position

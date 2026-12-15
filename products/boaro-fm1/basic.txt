@@ -255,6 +255,20 @@ expect mode 3
 turn PRESET 1
 wait 30
 expect mode 0
+tap SEL
+wait 30
+turn K2 5
+wait 30
+expect product_attack 5
+press REC
+wait 1600
+expect mode 0
+expect product_attack 0
+expect product_sustain 127
+expect product_decay 25
+expect decay 0
+release REC
+wait 30
 tap OCT+
 wait 30
 expect p_octave 1

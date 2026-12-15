@@ -60,6 +60,8 @@ typedef struct {
     uint8_t glo_hold_triggered;
     uint16_t play_hold_frames;
     uint8_t play_hold_triggered;
+    uint16_t rec_hold_frames;
+    uint8_t rec_hold_triggered;
     uint8_t geddy_foot;
     uint16_t settings_save_delay;
     uint8_t settings_save_pending;
@@ -98,6 +100,7 @@ enum { BOARO_MIDI_CHANNEL_MIN = 0, BOARO_MIDI_CHANNEL_MAX = 15,
        BOARO_DEFAULT_MIDI_CHANNEL = 0 };
 enum { BOARO_GLO_HOLD_FRAMES = 90 };
 enum { BOARO_PLAY_HOLD_FRAMES = 90 };
+enum { BOARO_REC_HOLD_FRAMES = 90 };
 enum { BOARO_SOURCE_TOUCH = 1, BOARO_SOURCE_MIDI = 2 };
 enum { BOARO_SETTINGS_SAVE_DELAY_FRAMES = 30 };
 /* fm1-base app_render() samples use a signed 24-bit render range. The
@@ -458,6 +461,22 @@ static void cycle_mode_steps(int32_t steps)
     select_mode((uint8_t)next);
 }
 
+static void restore_bouncy_bass(void)
+{
+    int32_t big_filter = voice.page_values[BOARO_PAGE_FILTER][1];
+
+    /* Variable's factory-facing starting state is the Bouncy Bass-derived
+     * working patch. REC restores that state without changing the global
+     * Big Filter performance control. */
+    copy_page_values(voice.variable_values, preset_values[BOARO_VARIABLE]);
+    voice.mode = BOARO_VARIABLE;
+    copy_page_values(voice.page_values, voice.variable_values);
+    voice.page_values[BOARO_PAGE_FILTER][1] = big_filter;
+    voice.page = BOARO_PAGE_PITCH;
+    set_pitch_target(0);
+    settings_save_deferred();
+}
+
 static void envelope_parameters(uint32_t *attack_step, uint32_t *sustain_level, uint32_t *decay_step)
 {
     uint32_t attack = (uint32_t)boaro_clamp(voice.page_values[BOARO_PAGE_PITCH][4], 0, 127);
@@ -774,6 +793,7 @@ static void drain_buttons(void)
     uint32_t edit_mask = 1u << B_EDIT;
     uint32_t glo_mask = 1u << B_GLO;
     uint32_t play_mask = 1u << B_PLAY;
+    uint32_t rec_mask = 1u << B_REC;
 
     /* Credits are a separate input mode. Ignore the held EDIT gesture that
      * opened the page, reset it when released, and use the next EDIT hold to
@@ -867,6 +887,22 @@ static void drain_buttons(void)
         }
         voice.buttons = buttons;
         return;
+    }
+
+    /* REC is deliberately separate from SAVE: SAVE toggles the extended
+     * Decay behavior, while a long REC press restores Variable's Bouncy
+     * Bass-derived working patch. */
+    if (!voice.developer_ui && (buttons & rec_mask)) {
+        if (voice.rec_hold_frames < BOARO_REC_HOLD_FRAMES)
+            ++voice.rec_hold_frames;
+        if (voice.rec_hold_frames >= BOARO_REC_HOLD_FRAMES
+            && !voice.rec_hold_triggered) {
+            restore_bouncy_bass();
+            voice.rec_hold_triggered = 1u;
+        }
+    } else {
+        voice.rec_hold_frames = 0;
+        voice.rec_hold_triggered = 0;
     }
 
     if (voice.developer_ui) {

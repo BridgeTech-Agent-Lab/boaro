@@ -602,6 +602,9 @@ jobs:
           grep -Fq 'expect geddy_foot 1' boaro/tests/basic.txt
           grep -Fq 'expect geddy_foot 0' boaro/tests/basic.txt
           grep -Fq 'BOARO_PLAY_HOLD_FRAMES' boaro/app.c
+          grep -Fq 'BOARO_REC_HOLD_FRAMES' boaro/app.c
+          grep -Fq 'restore_bouncy_bass' boaro/app.c
+          grep -Fq 'press REC' boaro/tests/basic.txt
           grep -Fq 'held_source' boaro/app.c
           grep -Fq 'status == 0xB0u && note == 123' boaro/app.c
           grep -Fq 'status == 0xB0u && note == 120' boaro/app.c
@@ -731,6 +734,7 @@ jobs:
               "boaro_midi_all_sound_off_cc120 true\n"
               "boaro_source_safe_note_ownership true\n"
               "boaro_play_stop_long_press_panic true\n"
+              "boaro_rec_long_press_bouncy_bass_restore true\n"
               "boaro_external_midi_low_register_clamp true\n"
               "boaro_external_midi_upper_c5_range true\n"
               "boaro_filter_runtime_telemetry true\n"

@@ -18,6 +18,9 @@ encoder selects a different mode, BoarO applies it immediately and schedules
 one FM-1 persistent-storage write after the encoder settles. On the next
 power-up the selected preset and current Variable working values are restored;
 Big Filter starts fully open at `127`.
+During normal operation, a long press of `REC` restores Variable to its
+Bouncy Bass-derived starting state. This is separate from `SAVE`, which only
+toggles the extended Decay behavior; the global Big Filter is preserved.
 Ordinary encoder movement does not write flash; therefore edits made after the
 last preset change are lost if the unit is powered off before another preset is
 selected and the save-settle period completes. Big Filter, Glide, Decay, and

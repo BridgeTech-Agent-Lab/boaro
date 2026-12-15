@@ -26,6 +26,7 @@ links will be updated only after the tagged CI build succeeds.
 - USB, TRS, and Bluetooth MIDI input with selectable receiving channel;
 - low-register external-MIDI protection, persistence, LED feedback, and a
   long-press PLAY/STOP panic function;
+- long-press REC restoration of the Bouncy Bass-derived Variable state;
 - the Foot of Geddy Lee easter egg and an on-device credits page.
 
 ## Foundation snapshot
