@@ -67,6 +67,7 @@ typedef struct {
     uint8_t lfo_hold_triggered;
     uint8_t pong_active;
     uint8_t pong_wait_lfo_release;
+    uint8_t pong_short_press;
     int16_t pong_left_y;
     int16_t pong_right_y;
     int16_t pong_ball_x;
@@ -787,6 +788,7 @@ static void start_pong(void)
     panic_all_notes();
     voice.pong_active = 1u;
     voice.pong_wait_lfo_release = 1u;
+    voice.pong_short_press = 0u;
     voice.pong_left_y = 120;
     voice.pong_right_y = 120;
     voice.pong_ball_x = 120;
@@ -960,10 +962,13 @@ static void drain_buttons(void)
         if (voice.pong_wait_lfo_release) {
             if (!(buttons & lfo_mask))
                 voice.pong_wait_lfo_release = 0u;
-        } else if (!(buttons & lfo_mask) && (voice.buttons & lfo_mask)) {
+        } else if (buttons & lfo_mask) {
+            voice.pong_short_press = 1u;
+        } else if (voice.pong_short_press) {
             stop_pong();
             voice.lfo_hold_frames = 0;
             voice.lfo_hold_triggered = 0;
+            voice.pong_short_press = 0u;
         } else {
             voice.lfo_hold_frames = 0;
             voice.lfo_hold_triggered = 0;
