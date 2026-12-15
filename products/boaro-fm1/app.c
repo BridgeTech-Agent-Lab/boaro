@@ -960,7 +960,7 @@ static void drain_buttons(void)
         if (voice.pong_wait_lfo_release) {
             if (!(buttons & lfo_mask))
                 voice.pong_wait_lfo_release = 0u;
-        } else if (buttons & lfo_mask) {
+        } else if (!(buttons & lfo_mask) && (voice.buttons & lfo_mask)) {
             stop_pong();
             voice.lfo_hold_frames = 0;
             voice.lfo_hold_triggered = 0;
