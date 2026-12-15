@@ -553,6 +553,9 @@ jobs:
           grep -Fq 'boaro_shared_filter_after_mix true' boaro/app.c
           grep -Fq 'control * 104u' boaro/app.c
           grep -Fq 'filter_q16_multiply' boaro/app.c
+          grep -Fq 'filter_graph_y' boaro/app.c
+          grep -Fq 'const int32_t graph_right = 149' boaro/app.c
+          grep -Fq 'filter_graph_y(previous_frequency' boaro/app.c
           grep -Fq 'BOARO_PEDAL_LOW' boaro/app.c
           grep -Fq 'BOARO_MIDI_LOW' boaro/app.c
           grep -Fq 'BOARO_MIDI_HIGH' boaro/app.c

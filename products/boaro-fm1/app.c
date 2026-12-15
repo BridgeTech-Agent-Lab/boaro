@@ -2156,41 +2156,55 @@ static void draw_product_raster_volume_graph(void)
     }
 }
 
+static int32_t filter_graph_y(uint32_t frequency, uint32_t knee,
+                              uint32_t resonance)
+{
+    uint32_t fall = frequency > knee
+        ? (frequency - knee) * 39u / (128u - knee) : 0u;
+    uint32_t distance = frequency > knee ? frequency - knee : knee - frequency;
+    uint32_t peak = distance < 8u
+        ? resonance * (8u - distance) / 8u : 0u;
+    return boaro_clamp(166 + (int32_t)fall - (int32_t)peak, 165, 205);
+}
+
 static void draw_product_raster_filter_graph(void)
 {
     uint32_t attack_step, decay_step, contour_amount;
     uint32_t cutoff = filter_manual_q16();
     uint32_t feedback = filter_feedback_q16();
     uint32_t contour;
-    int32_t last_x = 19;
-    int32_t last_y = 166;
+    const int32_t graph_left = 20;
+    const int32_t graph_right = 149;
+    const uint32_t graph_points = (uint32_t)(graph_right - graph_left + 1);
+    int32_t last_x = graph_left;
+    int32_t last_y;
 
     filter_parameters(&attack_step, &decay_step, &contour_amount);
     (void)attack_step;
     (void)decay_step;
     contour = (voice.filter_envelope * contour_amount) >> 16;
     cutoff = boaro_clamp((int32_t)(cutoff + contour), 512, 32768);
+    uint32_t knee = cutoff * 127u / 32768u;
+    uint32_t resonance = feedback / 32768u;
+    last_y = filter_graph_y(0, knee, resonance);
 
     cv_rect(18, 164, 135, 42, boaro_ui_colors[2]);
     cv_rect(19, 205, 132, 1, boaro_ui_colors[7]);
     cv_rect(19, 164, 1, 42, boaro_ui_colors[7]);
-    for (uint32_t point = 0; point < 64u; ++point) {
-        uint32_t frequency = point * 127u / 63u;
-        uint32_t knee = cutoff * 127u / 32768u;
-        uint32_t fall = frequency > knee
-            ? (frequency - knee) * 39u / (128u - knee) : 0u;
-        uint32_t distance = frequency > knee ? frequency - knee : knee - frequency;
-        uint32_t resonance = feedback / 32768u;
-        uint32_t peak = distance < 8u ? resonance * (8u - distance) / 8u : 0u;
-        int32_t x = 19 + (int32_t)point * 132 / 63;
-        int32_t y = 166 + (int32_t)fall - (int32_t)peak;
-        y = boaro_clamp(y, 165, 205);
+    for (uint32_t point = 0; point < graph_points; ++point) {
+        uint32_t previous = point ? point - 1u : 0u;
+        uint32_t next = point + 1u < graph_points ? point + 1u : point;
+        uint32_t previous_frequency = previous * 127u / (graph_points - 1u);
+        uint32_t frequency = point * 127u / (graph_points - 1u);
+        uint32_t next_frequency = next * 127u / (graph_points - 1u);
+        int32_t y = (filter_graph_y(previous_frequency, knee, resonance)
+            + 2 * filter_graph_y(frequency, knee, resonance)
+            + filter_graph_y(next_frequency, knee, resonance)) / 4;
+        int32_t x = graph_left + (int32_t)point;
         if (point) {
-            int32_t left = last_x < x ? last_x : x;
             int32_t top = last_y < y ? last_y : y;
-            int32_t width = x > last_x ? x - last_x : last_x - x;
             int32_t height = y > last_y ? y - last_y : last_y - y;
-            cv_rect(left, top, width + 1, height + 1, boaro_ui_colors[5]);
+            cv_rect(last_x, top, 1, height + 1, boaro_ui_colors[5]);
         }
         last_x = x;
         last_y = y;
