@@ -127,6 +127,7 @@ expect midi_channel 1
 turn K1 3
 wait 30
 expect midi_channel 4
+expect play_red 1
 wait 600
 midi 90 24 64
 wait 20
@@ -139,6 +140,10 @@ wait 20
 expect note -1
 tap GLO
 wait 30
+expect midi_page 1
+expect play_red 1
+tap PLAY
+wait 30
 expect midi_page 0
 
 # ARP uses the validated Foundation service: SELECT sets tempo, K4 chooses
@@ -150,7 +155,7 @@ turn K4 2
 wait 30
 expect midi_tempo 140
 expect arp_type 2
-tap GLO
+tap PLAY
 wait 30
 midi 93 24 64
 midi 93 28 64

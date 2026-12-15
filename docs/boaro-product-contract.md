@@ -16,6 +16,7 @@ states are deliberately provisional and still require final acoustic tuning.
 BoarO now also uses the reusable Foundation arpeggiator. The short `ARP`
 button press toggles it, while the MIDI page provides tempo, MIDI channel,
 clock source, rate division, and up/down/ping-pong/random pattern controls.
+GLO enters the MIDI page and remains lit; red PLAY/STOP is its exit control.
 
 Preset persistence is deliberately tied to preset changes. When the PRESET
 encoder selects a different mode, BoarO applies it immediately and schedules
