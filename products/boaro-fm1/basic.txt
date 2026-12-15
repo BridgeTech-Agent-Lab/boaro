@@ -269,6 +269,9 @@ expect product_decay 25
 expect decay 0
 release REC
 wait 30
+tap SEL
+wait 30
+expect product_screen 0
 tap OCT+
 wait 30
 expect p_octave 1
