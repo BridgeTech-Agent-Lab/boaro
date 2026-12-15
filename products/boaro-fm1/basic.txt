@@ -325,8 +325,13 @@ wait 30
 expect fx_param0 32
 expect fx_param1 48
 expect fx_param2 63
+midi 90 24 64
+wait 100
 expect fx_input_peak >0
 expect fx_output_peak >0
+midi 80 24 00
+wait 30
+expect note -1
 tap SEL
 wait 30
 expect fx_selected 0
