@@ -2159,9 +2159,14 @@ static void draw_product_raster_volume_graph(void)
 static int32_t filter_graph_y(uint32_t frequency, uint32_t knee,
                               uint32_t resonance)
 {
-    uint32_t fall = frequency > knee
-        ? (frequency - knee) * 39u / (128u - knee) : 0u;
-    uint32_t distance = frequency > knee ? frequency - knee : knee - frequency;
+    /* Keep a visible high-frequency tail even when the live contour drives
+     * the effective cutoff to its maximum. Without this display-only reserve,
+     * knee=127 makes the entire response sit on the top rail. */
+    const uint32_t graph_knee = knee > 111u ? 111u : knee;
+    uint32_t fall = frequency > graph_knee
+        ? (frequency - graph_knee) * 39u / (127u - graph_knee) : 0u;
+    uint32_t distance = frequency > graph_knee
+        ? frequency - graph_knee : graph_knee - frequency;
     uint32_t peak = distance < 8u
         ? resonance * (8u - distance) / 8u : 0u;
     return boaro_clamp(166 + (int32_t)fall - (int32_t)peak, 165, 205);
@@ -2209,6 +2214,9 @@ static void draw_product_raster_filter_graph(void)
         last_x = x;
         last_y = y;
     }
+    /* The segment loop paints the column before each sample; paint the final
+     * sample explicitly so the anchored right edge is always visible. */
+    cv_rect(graph_right, last_y, 1, 1, boaro_ui_colors[5]);
 }
 
 static void draw_product_raster_vcf_control(int32_t value, int color)

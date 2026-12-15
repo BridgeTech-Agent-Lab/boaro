@@ -555,7 +555,9 @@ jobs:
           grep -Fq 'filter_q16_multiply' boaro/app.c
           grep -Fq 'filter_graph_y' boaro/app.c
           grep -Fq 'const int32_t graph_right = 149' boaro/app.c
+          grep -Fq 'const uint32_t graph_knee = knee > 111u ? 111u : knee' boaro/app.c
           grep -Fq 'filter_graph_y(previous_frequency' boaro/app.c
+          grep -Fq 'cv_rect(graph_right, last_y, 1, 1' boaro/app.c
           grep -Fq 'BOARO_PEDAL_LOW' boaro/app.c
           grep -Fq 'BOARO_MIDI_LOW' boaro/app.c
           grep -Fq 'BOARO_MIDI_HIGH' boaro/app.c
@@ -729,6 +731,7 @@ jobs:
               "boaro_external_midi_low_register_clamp true\n"
               "boaro_external_midi_upper_c5_range true\n"
               "boaro_filter_runtime_telemetry true\n"
+              "boaro_filter_graph_endpoint_anchor true\n"
               "boaro_filter_signed_q16_safe true\n"
               "boaro_filter_output_telemetry true\n"
               "boaro_output_render_scale_calibrated true\n"
