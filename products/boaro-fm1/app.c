@@ -5,6 +5,7 @@
 #include "touch.h"
 #include "version.h"
 #include "build_id.h"
+#include "identity.h"
 #include "ui/boaro_ui_assets.h"
 #include "ui/boaro_geddy_foot_assets.h"
 #include "ui/boaro_splash_assets.h"
@@ -1568,6 +1569,7 @@ static void draw_credits_page(void)
 
     cv_text(16, 204, &FONT_T, "INDEPENDENT PROJECT", C_GRAY);
     cv_text(16, 216, &FONT_T, "NO MANUFACTURER AFFILIATION", C_GRAY);
+    cv_text(156, 216, &FONT_T, BOARO_PACKAGE_ID, C_GRAY);
     cv_blit(0, 0);
 }
 

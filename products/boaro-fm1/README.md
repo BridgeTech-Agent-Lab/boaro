@@ -39,7 +39,8 @@ generates that commit identity; standalone local builds use `local`.
 During normal operation, holding `EDIT` for approximately 1.5 seconds opens a
 preliminary credits and notices page. `OCT-` or `OCT+` returns to Product
 Screen 1. Holding `EDIT` during power-on remains reserved for Developer UI
-mode.
+mode. The credits page also displays the package's generated `FM-1_` identity
+in its lower-right corner.
 Normal boot renders the Product UI, while holding `EDIT` during boot selects
 the Developer UI. Product Screens 1–3 now use the approved 240×240 raster
 mockups as their visual base. The firmware overlays live preset names, knob
