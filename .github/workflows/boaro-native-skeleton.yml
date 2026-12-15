@@ -609,6 +609,7 @@ jobs:
           grep -Fq 'start_pong' boaro/app.c
           grep -Fq 'draw_pong' boaro/app.c
           grep -Fq 'draw_geddy_foot_mask_mirrored' boaro/app.c
+          grep -Fq 'TWIST PRESET TO PLAY' boaro/app.c
           grep -Fq 'expect pong_hits >0' boaro/tests/basic.txt
           grep -Fq 'expect pong_note_valid 1' boaro/tests/basic.txt
           grep -Fq 'pong_wait_lfo_release' boaro/app.c

@@ -2288,6 +2288,7 @@ static void draw_pong(void)
     cv_rect(10, 10, 220, 220, C_BLACK);
     cv_text(16, 16, &FONT_B, "PONG", C_HI);
     cv_text(184, 18, &FONT_XS, "PLAY EXIT", C_GRAY);
+    cv_text(70, 215, &FONT_T, "TWIST PRESET TO PLAY", C_GRAY);
     for (int32_t y = BOARO_PONG_FIELD_TOP; y < BOARO_PONG_FIELD_BOTTOM; y += 12)
         cv_rect(119, y, 2, 6, C_DIM);
     draw_geddy_foot_mask_mirrored(BOARO_PONG_LEFT_X, left_top, C_WHITE, 1u);
