@@ -617,6 +617,7 @@ jobs:
           grep -Fq 'pong_short_press' boaro/app.c
           grep -Fq 'plat_play_red(voice.play_red)' boaro/app.c
           grep -Fq 'expect pong_play_red 1' boaro/tests/basic.txt
+          grep -Fq 'expect pong_play_led 1' boaro/tests/basic.txt
           grep -Fq 'tap PLAY' boaro/tests/basic.txt
           grep -Fq 'held_source' boaro/app.c
           grep -Fq 'status == 0xB0u && note == 123' boaro/app.c

@@ -1136,6 +1136,7 @@ static void boaro_update_lights(void)
     if (voice.pong_active) {
         /* PLAY/STOP's dedicated red LED is the Pong exit cue. */
         bright_buttons &= ~(1u << B_LFO);
+        bright_buttons |= 1u << B_PLAY;
     } else if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
     } else if (voice.credits_page) {
@@ -2818,6 +2819,8 @@ int app_expect(const char *what, int *got)
         *got = (voice.led_buttons & (1u << B_LFO)) ? 1 : 0;
     else if (same_text(what, "pong_play_red"))
         *got = voice.play_red;
+    else if (same_text(what, "pong_play_led"))
+        *got = (voice.led_buttons & (1u << B_PLAY)) ? 1 : 0;
     else if (same_text(what, "pong_last_note"))
         *got = voice.pong_note;
     else if (same_text(what, "pong_note_valid"))

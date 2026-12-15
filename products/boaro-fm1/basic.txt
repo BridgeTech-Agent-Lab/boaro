@@ -154,6 +154,7 @@ wait 1600
 expect pong 1
 expect pong_lfo_led 0
 expect pong_play_red 1
+expect pong_play_led 1
 wait 3000
 expect pong_hits >0
 expect pong_note_valid 1
