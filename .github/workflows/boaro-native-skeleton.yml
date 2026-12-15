@@ -591,14 +591,14 @@ jobs:
           grep -Fq 'expect geddy_foot 1' boaro/tests/basic.txt
           grep -Fq 'expect geddy_foot 0' boaro/tests/basic.txt
           grep -Fq 'BOARO_PLAY_HOLD_FRAMES' boaro/app.c
-          grep -Fq 'BOARO_REC_HOLD_FRAMES' boaro/app.c
+          grep -Fq 'BOARO_SAVE_HOLD_FRAMES' boaro/app.c
           grep -Fq 'restore_variable_bouncy_bass' boaro/app.c
           grep -Fq 'held_source' boaro/app.c
           grep -Fq 'status == 0xB0u && note == 123' boaro/app.c
           grep -Fq 'status == 0xB0u && note == 120' boaro/app.c
           grep -Fq 'panic_all_notes' boaro/app.c
           grep -Fq 'press PLAY' boaro/tests/basic.txt
-          grep -Fq 'press REC' boaro/tests/basic.txt
+          grep -Fq 'press SAVE' boaro/tests/basic.txt
           grep -Fq 'expect product_tune 0' boaro/tests/basic.txt
           grep -Fq 'midi 93 24 64' boaro/tests/basic.txt
           grep -Fq 'External MIDI is restricted' boaro/tests/basic.txt
