@@ -2,7 +2,7 @@
   "what": "A retro low-register monophonic synthesizer, modeled after the foot-operated classic.",
   "displayname": "BoarO",
   "author": "Haze Anderson",
-  "kinds": ["synth","vintage","clone"],
+  "kinds": ["synth"],
   "cheat": "https://www.hazeanderson.com/boaro/boaro-manual.html",
   "image": "boaro-splash-master.png",
   "color": "#C86B1B",
