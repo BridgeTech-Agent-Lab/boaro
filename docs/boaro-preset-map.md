@@ -39,9 +39,9 @@ factory value.
 
 ## Mode behavior
 
-In Variable mode, a long press of REC/SAVE restores the accepted Bouncy Bass
+In Variable mode, a long press of REC restores the accepted Bouncy Bass
 baseline. It leaves the global Big Filter position unchanged and persists the
-restored Variable values. A short REC/SAVE press continues to toggle Decay.
+restored Variable values. SAVE continues to toggle Decay with a short press.
 
 ### Variable
 

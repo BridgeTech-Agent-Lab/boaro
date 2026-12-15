@@ -60,8 +60,8 @@ typedef struct {
     uint8_t glo_hold_triggered;
     uint16_t play_hold_frames;
     uint8_t play_hold_triggered;
-    uint16_t save_hold_frames;
-    uint8_t save_hold_triggered;
+    uint16_t rec_hold_frames;
+    uint8_t rec_hold_triggered;
     uint8_t geddy_foot;
     uint16_t settings_save_delay;
     uint8_t settings_save_pending;
@@ -102,7 +102,7 @@ enum { BOARO_MIDI_CHANNEL_MIN = 0, BOARO_MIDI_CHANNEL_MAX = 15,
        BOARO_DEFAULT_MIDI_CHANNEL = 0 };
 enum { BOARO_GLO_HOLD_FRAMES = 90 };
 enum { BOARO_PLAY_HOLD_FRAMES = 90 };
-enum { BOARO_SAVE_HOLD_FRAMES = 90 };
+enum { BOARO_REC_HOLD_FRAMES = 90 };
 enum { BOARO_SOURCE_TOUCH = 1, BOARO_SOURCE_MIDI = 2 };
 enum { BOARO_SETTINGS_SAVE_DELAY_FRAMES = 30 };
 /* fm1-base app_render() samples use a signed 24-bit render range. The
@@ -459,7 +459,7 @@ static void restore_variable_bouncy_bass(void)
 {
     int32_t big_filter = voice.page_values[BOARO_PAGE_FILTER][1];
 
-    /* REC/SAVE is a reset gesture only for the editable Variable patch. Keep
+    /* REC is a reset gesture only for the editable Variable patch. Keep
      * the global Big Filter performance control untouched. */
     if (voice.mode != BOARO_VARIABLE)
         return;
@@ -795,7 +795,7 @@ static void drain_buttons(void)
     uint32_t edit_mask = 1u << B_EDIT;
     uint32_t glo_mask = 1u << B_GLO;
     uint32_t play_mask = 1u << B_PLAY;
-    uint32_t save_mask = 1u << B_SAVE;
+    uint32_t rec_mask = 1u << B_REC;
 
     /* Credits are a separate input mode. Ignore the held EDIT gesture that
      * opened the page, reset it when released, and use the next EDIT hold to
@@ -835,28 +835,17 @@ static void drain_buttons(void)
         voice.play_hold_triggered = 0;
     }
 
-    if (buttons & save_mask) {
-        if (voice.save_hold_frames < BOARO_SAVE_HOLD_FRAMES)
-            ++voice.save_hold_frames;
-        if (voice.save_hold_frames >= BOARO_SAVE_HOLD_FRAMES
-            && !voice.save_hold_triggered) {
+    if (buttons & rec_mask) {
+        if (voice.rec_hold_frames < BOARO_REC_HOLD_FRAMES)
+            ++voice.rec_hold_frames;
+        if (voice.rec_hold_frames >= BOARO_REC_HOLD_FRAMES
+            && !voice.rec_hold_triggered) {
             restore_variable_bouncy_bass();
-            voice.save_hold_triggered = 1u;
+            voice.rec_hold_triggered = 1u;
         }
     } else {
-        /* A short REC/SAVE press retains its existing Decay action. Delaying
-         * it until release lets the long press have an unambiguous meaning. */
-        if ((voice.buttons & save_mask) && voice.save_hold_frames
-            && !voice.save_hold_triggered) {
-            voice.decay ^= 1u;
-            if (!voice.decay && !voice.gate) {
-                voice.envelope = 0;
-                voice.envelope_b = 0;
-                voice.envelope_stage = BOARO_ENV_IDLE;
-            }
-        }
-        voice.save_hold_frames = 0;
-        voice.save_hold_triggered = 0;
+        voice.rec_hold_frames = 0;
+        voice.rec_hold_triggered = 0;
     }
 
     if (buttons & edit_mask) {
@@ -938,6 +927,15 @@ static void drain_buttons(void)
         voice.glide ^= 1u;
         if (!voice.glide)
             set_pitch_target(1);
+    }
+    if (pressed & (1u << B_SAVE))
+    {
+        voice.decay ^= 1u;
+        if (!voice.decay && !voice.gate) {
+            voice.envelope = 0;
+            voice.envelope_b = 0;
+            voice.envelope_stage = BOARO_ENV_IDLE;
+        }
     }
     voice.buttons = buttons;
 }
