@@ -24,6 +24,8 @@ links will be updated only after the tagged CI build succeeds.
 - three raster-backed 240×240 Product UI screens with live waveform,
   envelope, and VCF displays;
 - USB, TRS, and Bluetooth MIDI input with selectable receiving channel;
+- a MIDI management page with tempo, clock, rate, pattern, and a four-mode
+  arpeggiator;
 - low-register external-MIDI protection, persistence, LED feedback, and a
   long-press PLAY/STOP panic function;
 - long-press REC restoration of the Bouncy Bass-derived Variable state;

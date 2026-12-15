@@ -88,8 +88,8 @@
           <tr><td>SAVE</td><td>Toggle the extended Decay behavior.</td></tr>
           <tr><td>REC, long press</td><td>Restore the Bouncy Bass-derived settings to Variable. The global Big Filter is preserved.</td></tr>
           <tr><td>LFO, long press</td><td>Enter the Pong easter egg. PRESET moves the left Foot paddle; PLAY/STOP glows red and exits Pong.</td></tr>
-          <tr><td>ARP</td><td>Reserved for a future arpeggiator.</td></tr>
-          <tr><td>FX</td><td>Reserved for future DSP effects.</td></tr>
+          <tr><td>ARP</td><td>Toggle the arpeggiator. Hold notes, then press ARP to sequence them.</td></tr>
+          <tr><td>FX</td><td>Open the FX page. SEL cycles effects; PLAY/STOP exits.</td></tr>
         </tbody>
       </table>
     </section>
@@ -202,12 +202,17 @@
       <h2>MIDI management</h2>
       <p>
         Press GLO briefly during normal operation to open the MIDI management
-        page. Turn K1 to select the receiving MIDI channel from 1 through 16.
-        The selected channel is saved and restored after power-up.
+        page. SELECT sets tempo from 40–240 BPM, K1 selects the receiving MIDI
+        channel from 1 through 16, K2 selects the internal or MIDI clock, K3
+        selects the rate division, and K4 selects the pattern: up, down,
+        ping-pong, or random. The selected channel is saved and restored after
+        power-up.
       </p>
       <p>
-        Press GLO again to leave the MIDI page. BoarO listens on the selected
-        channel. If an external controller leaves a note stuck, long-press
+        GLO remains lit while the MIDI page is open. Press PLAY/STOP to leave
+        the page. Press ARP during normal operation to toggle the arpeggiator;
+        it sequences the currently held keybed or MIDI notes using the current
+        patch. If an external controller leaves a note stuck, long-press
         PLAY/STOP to activate Panic mode.
       </p>
       <p>

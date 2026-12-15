@@ -2,6 +2,7 @@
 #include "app.h"
 
 #include <stddef.h>
+#include "framework/arp.h"
 #include "framework/fx.h"
 #include "touch.h"
 #include "version.h"
@@ -60,6 +61,7 @@ typedef struct {
     uint8_t credits_page;
     uint8_t midi_channel;
     uint8_t midi_page;
+    FmArpeggiator arp;
     uint16_t glo_hold_frames;
     uint8_t glo_hold_triggered;
     uint16_t play_hold_frames;
@@ -119,6 +121,17 @@ enum { BOARO_FIXED_FILTER_MIN_Q16 = 2048 };
 enum { BOARO_DEFAULT_BIG_FILTER = 127 };
 enum { BOARO_MIDI_CHANNEL_MIN = 0, BOARO_MIDI_CHANNEL_MAX = 15,
        BOARO_DEFAULT_MIDI_CHANNEL = 0 };
+enum { BOARO_CLOCK_INTERNAL = FM_ARP_CLOCK_INTERNAL,
+       BOARO_CLOCK_MIDI = FM_ARP_CLOCK_MIDI,
+       BOARO_DEFAULT_CLOCK_RATE = 1,
+       BOARO_DEFAULT_TEMPO = 120,
+       BOARO_DEFAULT_ARP_TYPE = FM_ARP_TYPE_UP };
+static const char *const boaro_clock_rate_name[] = {
+    "1/4", "1/8", "1/16", "1/32", "1/4T", "1/8T", "1/16T", "1/32T"
+};
+static const char *const boaro_arp_type_name[] = {
+    "UP", "DOWN", "PING", "RANDOM"
+};
 enum { BOARO_GLO_HOLD_FRAMES = 90 };
 enum { BOARO_PLAY_HOLD_FRAMES = 90 };
 enum { BOARO_REC_HOLD_FRAMES = 90 };
@@ -709,6 +722,70 @@ static int32_t poly_blep(uint32_t phase, uint32_t increment)
     return 0;
 }
 
+static void boaro_arp_note(void *context, int note)
+{
+    BoaroOscillator *instrument = context;
+
+    instrument->envelope = 0u;
+    instrument->envelope_b = 0u;
+    instrument->envelope_stage = BOARO_ENV_ATTACK;
+    instrument->filter_envelope = 0u;
+    instrument->filter_stage = BOARO_FILTER_ATTACK;
+    instrument->note = note;
+    set_pitch_target(1);
+    instrument->gate = 1;
+}
+
+static void boaro_arp_silence(void *context)
+{
+    BoaroOscillator *instrument = context;
+    uint32_t decay = (uint32_t)boaro_clamp(
+        instrument->page_values[BOARO_PAGE_PITCH][6], 0, 127);
+
+    instrument->note = -1;
+    instrument->gate = 0;
+    if (instrument->decay || decay)
+        instrument->envelope_stage = BOARO_ENV_DECAY_RELEASE;
+    else {
+        instrument->envelope = 0u;
+        instrument->envelope_b = 0u;
+        instrument->envelope_stage = BOARO_ENV_IDLE;
+    }
+    if (instrument->filter_envelope)
+        instrument->filter_stage = BOARO_FILTER_DECAY;
+}
+
+static int boaro_held_contains(int note)
+{
+    for (uint32_t index = 0; index < voice.held_count; ++index)
+        if (voice.held[index] == (uint8_t)note)
+            return 1;
+    return 0;
+}
+
+static void boaro_arp_start(void)
+{
+    FmArpOutput output = {boaro_arp_note, boaro_arp_silence, &voice};
+
+    voice.arp.output = output;
+    for (uint32_t index = 0; index < voice.held_count; ++index)
+        fm_arp_note_on(&voice.arp, voice.held[index]);
+    fm_arp_start(&voice.arp);
+}
+
+static void boaro_arp_stop(void)
+{
+    fm_arp_stop(&voice.arp);
+    /* Source ownership lives in voice.held[]. The Foundation module retains
+     * its note set across a normal stop, so rebuild it on the next start. */
+    voice.arp.held_count = 0u;
+    if (voice.held_count) {
+        voice.note = voice.held[voice.held_count - 1u];
+        set_pitch_target(1);
+        voice.gate = 1;
+    }
+}
+
 static void note_event(int on, int note, uint8_t source)
 {
     if (note < 0 || note > 127)
@@ -728,6 +805,10 @@ static void note_event(int on, int note, uint8_t source)
             voice.held[voice.held_count++] = (uint8_t)note;
             voice.held_source[voice.held_count - 1u] = source;
         }
+        if (voice.arp.active) {
+            fm_arp_note_on(&voice.arp, note);
+            return;
+        }
         voice.note = note;
         set_pitch_target(!was_gate && !was_releasing);
         voice.gate = 1;
@@ -743,7 +824,10 @@ static void note_event(int on, int note, uint8_t source)
                 voice.held_source[index] = voice.held_source[index + 1];
             }
         }
-        if (voice.held_count) {
+        if (voice.arp.active) {
+            if (!boaro_held_contains(note))
+                fm_arp_note_off(&voice.arp, note);
+        } else if (voice.held_count) {
             voice.note = voice.held[voice.held_count - 1];
             set_pitch_target(0);
         } else {
@@ -791,6 +875,7 @@ static int boaro_midi_note_allowed(int note)
 
 static void panic_all_notes(void)
 {
+    fm_arp_panic(&voice.arp);
     voice.held_count = 0;
     voice.note = -1;
     voice.gate = 0;
@@ -930,6 +1015,10 @@ static void drain_midi(void)
     while (plat_midi_in(&packet, &port)) {
         (void)port;
         uint16_t status_byte = (uint16_t)((packet >> 8) & 0xFFu);
+        if (status_byte >= FM_MIDI_REALTIME_CLOCK) {
+            fm_arp_realtime(&voice.arp, (uint8_t)status_byte);
+            continue;
+        }
         uint16_t status = status_byte & 0xF0u;
         uint16_t channel = status_byte & 0x0Fu;
         int note = (int)((packet >> 16) & 0x7Fu);
@@ -1042,6 +1131,15 @@ static void drain_buttons(void)
             fm_fx_shell_exit(&voice.fx);
         if (pressed & (1u << B_SEL))
             fm_fx_shell_cycle(&voice.fx);
+        voice.buttons = buttons;
+        return;
+    }
+
+    if (!voice.developer_ui && (pressed & (1u << B_ARP))) {
+        if (voice.arp.active)
+            boaro_arp_stop();
+        else
+            boaro_arp_start();
         voice.buttons = buttons;
         return;
     }
@@ -1225,6 +1323,8 @@ static void boaro_update_lights(void)
             bright_buttons |= 1u << B_EDIT;
         if (voice.gate)
             bright_buttons |= LED_PLAY_GREEN;
+        if (voice.arp.active)
+            bright_buttons |= 1u << B_ARP;
     }
 
     /* MIDI notes can illuminate their corresponding physical key when they
@@ -1309,21 +1409,42 @@ static void drain_encoders(void)
             cycle_mode_steps(preset_delta);
     }
     if (voice.midi_page) {
-        for (uint32_t role = 0; role < NE; ++role) {
-            if (role == EN_PRESET && !voice.developer_ui)
-                continue;
-            int32_t delta = accelerated_encoder_delta(role, plat_enc((int)role));
-            if (role != EN_K1 || !delta)
-                continue;
-            int32_t next = boaro_clamp(
-                (int32_t)voice.midi_channel + delta,
-                BOARO_MIDI_CHANNEL_MIN, BOARO_MIDI_CHANNEL_MAX);
-            if (next != (int32_t)voice.midi_channel) {
-                release_midi_notes(0);
-                voice.midi_channel = (uint8_t)next;
-                settings_save_deferred();
-            }
+        int32_t delta = accelerated_encoder_delta(
+            EN_SELECT, plat_enc(EN_SELECT));
+        int32_t tempo = boaro_clamp(
+            (int32_t)voice.arp.tempo + delta,
+            FM_ARP_TEMPO_MIN, FM_ARP_TEMPO_MAX);
+        fm_arp_set_tempo(&voice.arp, (uint16_t)tempo);
+
+        delta = accelerated_encoder_delta(EN_K1, plat_enc(EN_K1));
+        int32_t next = boaro_clamp(
+            (int32_t)voice.midi_channel + delta,
+            BOARO_MIDI_CHANNEL_MIN, BOARO_MIDI_CHANNEL_MAX);
+        if (next != (int32_t)voice.midi_channel) {
+            release_midi_notes(0);
+            voice.midi_channel = (uint8_t)next;
+            settings_save_deferred();
         }
+
+        delta = accelerated_encoder_delta(EN_K2, plat_enc(EN_K2));
+        uint8_t source = (uint8_t)boaro_clamp(
+            (int32_t)voice.arp.clock_source + delta,
+            FM_ARP_CLOCK_INTERNAL, FM_ARP_CLOCK_MIDI);
+        if (source != voice.arp.clock_source)
+            fm_arp_set_clock_source(&voice.arp, source);
+
+        delta = accelerated_encoder_delta(EN_K3, plat_enc(EN_K3));
+        uint8_t rate = (uint8_t)boaro_clamp(
+            (int32_t)voice.arp.clock_rate + delta,
+            FM_ARP_RATE_MIN, FM_ARP_RATE_MAX);
+        fm_arp_set_rate(&voice.arp, rate);
+
+        delta = accelerated_encoder_delta(EN_K4, plat_enc(EN_K4));
+        uint8_t type = (uint8_t)boaro_clamp(
+            (int32_t)voice.arp.type + delta,
+            FM_ARP_TYPE_UP, FM_ARP_TYPE_RANDOM);
+        if (type != voice.arp.type)
+            fm_arp_set_type(&voice.arp, type);
         return;
     }
     if (voice.fx.active) {
@@ -1398,7 +1519,11 @@ static void drain_encoders(void)
 
 void app_init(void)
 {
+    FmArpOutput arp_output = {boaro_arp_note, boaro_arp_silence, &voice};
+
     voice = (BoaroOscillator){0};
+    fm_arp_init(&voice.arp, BOARO_DEFAULT_TEMPO, BOARO_CLOCK_INTERNAL,
+                BOARO_DEFAULT_CLOCK_RATE, BOARO_DEFAULT_ARP_TYPE, arp_output);
     voice.midi_channel = BOARO_DEFAULT_MIDI_CHANNEL;
     voice.note = -1;
     voice.envelope_stage = BOARO_ENV_IDLE;
@@ -1897,19 +2022,38 @@ static void draw_credits_page(void)
 static void draw_midi_page(void)
 {
     char channel[8];
+    char tempo[8];
 
     boaro_int_text((int32_t)voice.midi_channel + 1, channel);
+    boaro_int_text((int32_t)voice.arp.tempo, tempo);
     cv_begin(240, 240, C_BLACK);
     cv_rect(8, 8, 224, 224, C_DIM);
     cv_rect(10, 10, 220, 220, C_BLACK);
     cv_text(18, 18, &FONT_B, "MIDI IN", C_HI);
     cv_text(176, 20, &FONT_XS, "GLO", C_GRAY);
     cv_rect(18, 40, 204, 1, C_DIM);
-    cv_text(30, 66, &FONT_XS, "RECEIVING CHANNEL", C_GRAY);
-    cv_text(92, 104, &FONT_L, channel, C_WHITE);
-    cv_text(78, 143, &FONT_XS, "USB / TRS / BLE", C_GRAY);
-    cv_text(42, 185, &FONT_XS, "TURN K1 TO SELECT 1-16", C_WHITE);
-    cv_text(65, 204, &FONT_XS, "GLO TO RETURN", C_GRAY);
+    cv_text(18, 52, &FONT_XS, "TEMPO", C_GRAY);
+    cv_text(18, 68, &FONT_B, tempo, C_WHITE);
+    cv_text(48, 68, &FONT_XS, "BPM", C_GRAY);
+    cv_text(92, 52, &FONT_XS, "CHANNEL", C_GRAY);
+    cv_text(92, 68, &FONT_B, channel, C_WHITE);
+    cv_text(152, 52, &FONT_XS, "CLOCK", C_GRAY);
+    cv_text(152, 68, &FONT_B,
+            voice.arp.clock_source == BOARO_CLOCK_MIDI ? "MIDI" : "INT",
+            C_WHITE);
+    cv_text(18, 100, &FONT_XS, "RATE", C_GRAY);
+    cv_text(18, 116, &FONT_B,
+            boaro_clock_rate_name[voice.arp.clock_rate], C_WHITE);
+    cv_text(92, 100, &FONT_XS, "ARP TYPE", C_GRAY);
+    cv_text(92, 116, &FONT_B,
+            boaro_arp_type_name[voice.arp.type], C_WHITE);
+    cv_text(18, 150, &FONT_XS, "SELECT TEMPO 40-240 BPM", C_GRAY);
+    cv_text(18, 166, &FONT_XS, "K1 MIDI CHANNEL 1-16", C_GRAY);
+    cv_text(18, 182, &FONT_XS, "K2 CLOCK  K3 RATE  K4 TYPE", C_GRAY);
+    cv_text(18, 200, &FONT_XS, "ARP BUTTON: ", C_GRAY);
+    cv_text(76, 200, &FONT_XS, voice.arp.active ? "ON" : "OFF",
+            voice.arp.active ? C_HI : C_DIM);
+    cv_text(65, 218, &FONT_XS, "GLO TO RETURN", C_GRAY);
     cv_blit(0, 0);
 }
 
@@ -2693,6 +2837,13 @@ static uint32_t product_ui_signature(void)
     signature = (signature ^ (uint32_t)voice.midi_page) * 16777619u;
     signature = (signature ^ (uint32_t)voice.geddy_foot) * 16777619u;
     signature = (signature ^ (uint32_t)voice.midi_channel) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.arp.tempo) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.arp.clock_source) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.arp.clock_rate) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.arp.type) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.arp.active) * 16777619u;
+    signature = (signature ^ (uint32_t)(voice.arp.note + 1)) * 16777619u;
+    signature = (signature ^ voice.arp.steps) * 16777619u;
     signature = (signature ^ (uint32_t)voice.mode) * 16777619u;
     signature = (signature ^ (uint32_t)(voice.note + 1)) * 16777619u;
     signature = (signature ^ (uint32_t)voice.glide) * 16777619u;
@@ -2860,6 +3011,7 @@ void app_frame(void)
     drain_touch();
     drain_buttons();
     drain_encoders();
+    fm_arp_tick(&voice.arp);
     update_pong();
     drain_deferred_settings_save();
     boaro_update_lights();
@@ -2984,6 +3136,20 @@ int app_expect(const char *what, int *got)
             && voice.pong_last_note <= BOARO_PONG_MAX_NOTE;
     else if (same_text(what, "midi_channel"))
         *got = (int)voice.midi_channel + 1;
+    else if (same_text(what, "midi_tempo"))
+        *got = voice.arp.tempo;
+    else if (same_text(what, "midi_clock_source"))
+        *got = voice.arp.clock_source;
+    else if (same_text(what, "midi_clock_rate"))
+        *got = voice.arp.clock_rate;
+    else if (same_text(what, "arp_type"))
+        *got = voice.arp.type;
+    else if (same_text(what, "arp_active"))
+        *got = voice.arp.active;
+    else if (same_text(what, "arp_note"))
+        *got = fm_arp_note(&voice.arp);
+    else if (same_text(what, "arp_steps"))
+        *got = (int)fm_arp_steps(&voice.arp);
     else if (same_text(what, "settings_pending"))
         *got = voice.settings_save_pending;
     else if (same_text(what, "led_buttons"))

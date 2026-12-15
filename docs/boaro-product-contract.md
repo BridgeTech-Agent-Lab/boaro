@@ -1,8 +1,8 @@
 # BoarO product contract
 
-This document defines the product layer to be built on the frozen FM-1 Native
-Instrument Foundation. It is a design contract and planning target, not yet a
-claim that the controls or sound have been implemented.
+This document defines the product layer built on the frozen FM-1 Native
+Instrument Foundation. It records the intended control contract and the
+current implemented behavior; acoustic tuning remains an ongoing activity.
 
 The native BoarO product layer now implements the controller-state portion of
 this contract: Page 1/Page 2 labels, Variable-state retention, fixed preset
@@ -12,6 +12,10 @@ mapped loudness attack, sustain, and decay in a dual-oscillator voice. Encoder
 values are bounded to 128 positions, with bipolar controls using -64…63 and
 ordinary parameter controls using 0…127 before DSP mapping. The fixed preset
 states are deliberately provisional and still require final acoustic tuning.
+
+BoarO now also uses the reusable Foundation arpeggiator. The short `ARP`
+button press toggles it, while the MIDI page provides tempo, MIDI channel,
+clock source, rate division, and up/down/ping-pong/random pattern controls.
 
 Preset persistence is deliberately tied to preset changes. When the PRESET
 encoder selects a different mode, BoarO applies it immediately and schedules
@@ -87,7 +91,8 @@ navigation and fixed-mode control presentation remain later UI refinement.
 The BoarO keybed uses a fixed bass-pedal range of MIDI `17–43`, matching the
 FM-1's 27 keys. `OCT-` selects the low performance range and `OCT+` selects
 the high performance range, producing an effective range of MIDI `29–55` in
-the high position. `ARP` is reserved for a future arpeggiator.
+the high position. `ARP` toggles the arpeggiator. While active, held notes are
+sequenced through the current patch and the ARP button remains illuminated.
 
 External MIDI note-ons and note-offs are accepted only in the fixed range
 `17–72`. This preserves BoarO's low boundary while extending the upper
@@ -148,7 +153,9 @@ parameter.
 | SEL | Cycle Product UI screens; switch Developer UI diagnostic pages |
 | OCT- | Select low performance range |
 | OCT+ | Select high performance range |
-| FX / ARP / ENV / LFO | Reserved for future features |
+| FX | Open the reusable FX shell |
+| ARP | Toggle the arpeggiator |
+| ENV / LFO | Reserved for future features |
 | HOME | Glide |
 | SAVE | Decay |
 
