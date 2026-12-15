@@ -160,7 +160,7 @@ midi 80 24 00
 wait 150
 expect note -1
 expect held 0
-# External MIDI is restricted to BoarO's complete low-register union, 17..55.
+# External MIDI is restricted to BoarO's expanded low-register range, 17..72.
 # The lower and upper boundaries are accepted; notes outside are ignored.
 midi 90 10 64
 wait 20
@@ -173,14 +173,14 @@ expect held 1
 midi 80 11 00
 wait 20
 expect note -1
-midi 90 37 64
+midi 90 48 64
 wait 20
-expect note 55
+expect note 72
 expect held 1
-midi 80 37 00
+midi 80 48 00
 wait 20
 expect note -1
-midi 90 38 64
+midi 90 49 64
 wait 20
 expect note -1
 expect held 0

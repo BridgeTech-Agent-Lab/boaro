@@ -71,11 +71,11 @@ FM-1's 27 keys. `OCT-` selects the low performance range and `OCT+` selects
 the high performance range, producing an effective range of MIDI `29–55` in
 the high position. `ARP` is reserved for a future arpeggiator.
 
-External MIDI note-ons and note-offs are accepted only in the fixed union
-`17–55`, so a controller cannot reintroduce a piano-wide high register. This
-does not follow the current OCTAVE selection: both performance ranges remain
-available over external MIDI, while the touch keybed continues to follow the
-selected LOW/HIGH range.
+External MIDI note-ons and note-offs are accepted only in the fixed range
+`17–72`. This preserves BoarO's low boundary while extending the upper
+boundary to C5, matching the Toro reference. It does not follow the current
+OCTAVE selection; the touch keybed continues to follow the selected LOW/HIGH
+range.
 
 ## Proposed FM-1 mapping
 

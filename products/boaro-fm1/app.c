@@ -84,11 +84,9 @@ enum { BOARO_VARIABLE = 0, BOARO_TORO = 1, BOARO_TUBA = 2, BOARO_BASS = 3 };
 enum { BOARO_BIPOLAR_MIN = -64, BOARO_BIPOLAR_MAX = 63 };
 enum { BOARO_UNIPOLAR_MIN = 0, BOARO_UNIPOLAR_MAX = 127 };
 enum { BOARO_PEDAL_LOW = 17 };
-/* External MIDI follows BoarO's complete two-position pedal range rather
- * than the currently selected half-range: LOW is 17..43 and HIGH is 29..55.
- * Keeping this as one fixed union means a MIDI controller cannot reintroduce
- * the piano-wide high register that this instrument deliberately avoids. */
-enum { BOARO_MIDI_LOW = BOARO_PEDAL_LOW, BOARO_MIDI_HIGH = 55 };
+/* External MIDI retains BoarO's low boundary and extends upward to the Toro
+ * reference's C5 (MIDI 72), independently of the selected touch-key range. */
+enum { BOARO_MIDI_LOW = BOARO_PEDAL_LOW, BOARO_MIDI_HIGH = 72 };
 enum { BOARO_ENV_IDLE = 0, BOARO_ENV_ATTACK = 1, BOARO_ENV_SUSTAIN = 2, BOARO_ENV_DECAY_RELEASE = 3 };
 enum { BOARO_FILTER_IDLE = 0, BOARO_FILTER_ATTACK = 1, BOARO_FILTER_DECAY = 2 };
 enum { BOARO_AUDIO_RATE = 44100, BOARO_ENV_SCALE = 256, BOARO_ENV_MAX = 65535 * BOARO_ENV_SCALE };
