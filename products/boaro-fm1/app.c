@@ -2,6 +2,7 @@
 #include "app.h"
 
 #include <stddef.h>
+#include "framework/fx.h"
 #include "touch.h"
 #include "version.h"
 #include "build_id.h"
@@ -32,6 +33,8 @@ typedef struct {
     uint32_t debug_filter_envelope;
     uint32_t debug_filter_output_peak;
     uint32_t debug_audio_output_peak;
+    uint32_t debug_fx_input_peak;
+    uint32_t debug_fx_output_peak;
     int note;
     int gate;
     uint8_t held[128];
@@ -53,6 +56,7 @@ typedef struct {
     uint8_t decay;
     uint8_t performance_octave;
     uint8_t product_screen;
+    FmFxShell fx;
     uint8_t credits_page;
     uint8_t midi_channel;
     uint8_t midi_page;
@@ -137,6 +141,16 @@ static const char *const boaro_build_id = BOARO_BUILD_LABEL;
 static const char *const envelope_stage_name[] = {"IDLE", "ATTACK", "SUSTAIN", "RELEASE"};
 static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "ATTACK", "SUSTAIN", "DECAY"};
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
+
+static const FmControlDescriptor germanium_od_parameters[] = {
+    {400u, "GAIN", "drive", 0, 127, 0, FM_CONTROL_EDITABLE},
+    {401u, "BIAS", "bias", 0, 127, 64, FM_CONTROL_EDITABLE},
+    {402u, "VOLTS", "supply", 0, 127, 127, FM_CONTROL_EDITABLE}
+};
+
+static const FmFxDescriptor boaro_fx_descriptors[] = {
+    {400u, "GERM OD", 3u, germanium_od_parameters}
+};
 
 /* Phase increments for C0 through B0 at the native FM-1 audio rate. */
 static const uint32_t semitone_increment[12] = {
@@ -232,6 +246,45 @@ static int32_t filter_q16_multiply(int32_t value, uint32_t fraction)
 static uint32_t boaro_abs_sample(int32_t value)
 {
     return value < 0 ? (uint32_t)(-(value + 1)) + 1u : (uint32_t)value;
+}
+
+/* First behavioral model of the EHX Germanium OD. This is intentionally a
+ * black-box model rather than a claimed component-for-component recreation:
+ * Gain increases the drive into an asymmetric germanium-like stage, Bias
+ * moves its positive/negative operating limits, and Volts reduces headroom
+ * from a nominal 9 V toward a starved 3 V response. */
+static int32_t germanium_od_soft_clip(int32_t sample, int32_t limit)
+{
+    uint32_t magnitude = boaro_abs_sample(sample);
+    uint32_t compressed;
+    uint32_t ceiling;
+
+    if (limit < 4000)
+        limit = 4000;
+    if (magnitude <= (uint32_t)limit)
+        return sample;
+    compressed = (uint32_t)limit + (magnitude - (uint32_t)limit) / 3u;
+    ceiling = (uint32_t)limit + (uint32_t)limit / 2u;
+    if (compressed > ceiling)
+        compressed = ceiling;
+    return sample < 0 ? -(int32_t)compressed : (int32_t)compressed;
+}
+
+static int32_t germanium_od_process(int32_t sample)
+{
+    int32_t gain = fm_fx_shell_value(&voice.fx, 0u);
+    int32_t bias = fm_fx_shell_value(&voice.fx, 1u);
+    int32_t volts = fm_fx_shell_value(&voice.fx, 2u);
+    int32_t headroom = 16000 + (volts * 32000) / 127;
+    int32_t bias_shift = ((bias - 64) * headroom) / 256;
+    int32_t positive_limit = headroom + bias_shift;
+    int32_t negative_limit = headroom - bias_shift;
+    uint32_t drive_q8 = 256u + ((uint32_t)gain * 768u) / 127u;
+    int32_t driven = filter_q16_multiply(sample, drive_q8 * 256u);
+
+    return driven >= 0
+        ? germanium_od_soft_clip(driven, positive_limit)
+        : germanium_od_soft_clip(driven, negative_limit);
 }
 
 static int32_t b_interval_q16(void)
@@ -933,6 +986,7 @@ static void drain_buttons(void)
     uint32_t play_mask = 1u << B_PLAY;
     uint32_t rec_mask = 1u << B_REC;
     uint32_t lfo_mask = 1u << B_LFO;
+    uint32_t fx_mask = 1u << B_FX;
 
     /* Credits are a separate input mode. Ignore the held EDIT gesture that
      * opened the page, reset it when released, and use the next EDIT hold to
@@ -979,6 +1033,15 @@ static void drain_buttons(void)
             voice.lfo_hold_frames = 0;
             voice.lfo_hold_triggered = 0;
         }
+        voice.buttons = buttons;
+        return;
+    }
+
+    if (voice.fx.active) {
+        if (pressed & fx_mask)
+            fm_fx_shell_exit(&voice.fx);
+        if (pressed & (1u << B_SEL))
+            fm_fx_shell_cycle(&voice.fx);
         voice.buttons = buttons;
         return;
     }
@@ -1048,6 +1111,12 @@ static void drain_buttons(void)
             voice.glo_hold_frames = 0;
             voice.glo_hold_triggered = 1u;
         }
+        voice.buttons = buttons;
+        return;
+    }
+
+    if (pressed & fx_mask) {
+        fm_fx_shell_enter(&voice.fx);
         voice.buttons = buttons;
         return;
     }
@@ -1137,6 +1206,8 @@ static void boaro_update_lights(void)
         /* PLAY/STOP's dedicated red LED is the Pong exit cue. */
         bright_buttons &= ~(1u << B_LFO);
         bright_buttons |= 1u << B_PLAY;
+    } else if (voice.fx.active) {
+        bright_buttons |= 1u << B_FX;
     } else if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
     } else if (voice.credits_page) {
@@ -1255,6 +1326,15 @@ static void drain_encoders(void)
         }
         return;
     }
+    if (voice.fx.active) {
+        for (uint32_t role = EN_K1; role <= EN_K4; ++role) {
+            int32_t delta = accelerated_encoder_delta(role,
+                                                       plat_enc((int)role));
+            if (delta)
+                fm_fx_shell_adjust(&voice.fx, role - EN_K1, delta);
+        }
+        return;
+    }
     for (uint32_t role = 0; role < NE; ++role) {
         if (role == EN_PRESET && !voice.developer_ui)
             continue;
@@ -1323,6 +1403,10 @@ void app_init(void)
     voice.note = -1;
     voice.envelope_stage = BOARO_ENV_IDLE;
     voice.mode = BOARO_VARIABLE;
+    fm_fx_shell_init(&voice.fx);
+    for (uint32_t index = 0; index < sizeof boaro_fx_descriptors /
+                                  sizeof boaro_fx_descriptors[0]; ++index)
+        fm_fx_shell_register(&voice.fx, &boaro_fx_descriptors[index]);
     copy_page_values(voice.page_values, preset_values[BOARO_VARIABLE]);
     copy_page_values(voice.variable_values, voice.page_values);
     settings_load();
@@ -1341,6 +1425,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     uint32_t filter_attack_step, filter_decay_step, filter_contour_amount;
     uint32_t filter_output_peak = 0;
     uint32_t audio_output_peak = 0;
+    uint32_t fx_input_peak = 0;
+    uint32_t fx_output_peak = 0;
     drain_midi();
     set_pitch_target(0);
     envelope_parameters(&attack_step, &sustain_level, &decay_step);
@@ -1447,6 +1533,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 filter_output_peak = peak;
         }
         int32_t sample = voice.filter_state[3];
+        if (boaro_abs_sample(sample) > fx_input_peak)
+            fx_input_peak = boaro_abs_sample(sample);
+        sample = germanium_od_process(sample);
+        if (boaro_abs_sample(sample) > fx_output_peak)
+            fx_output_peak = boaro_abs_sample(sample);
         sample = boaro_output_sample(sample, master);
         if (boaro_abs_sample(sample) > audio_output_peak)
             audio_output_peak = boaro_abs_sample(sample);
@@ -1470,6 +1561,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         ++voice.filter_serial;
     voice.debug_filter_output_peak = filter_output_peak;
     voice.debug_audio_output_peak = audio_output_peak;
+    voice.debug_fx_input_peak = fx_input_peak;
+    voice.debug_fx_output_peak = fx_output_peak;
 }
 
 void app_panic(void) { app_init(); }
@@ -1817,6 +1910,43 @@ static void draw_midi_page(void)
     cv_text(78, 143, &FONT_XS, "USB / TRS / BLE", C_GRAY);
     cv_text(42, 185, &FONT_XS, "TURN K1 TO SELECT 1-16", C_WHITE);
     cv_text(65, 204, &FONT_XS, "GLO TO RETURN", C_GRAY);
+    cv_blit(0, 0);
+}
+
+static void draw_fx_page(void)
+{
+    const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
+    static const int32_t parameter_x[] = {8, 68, 128, 188};
+
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(8, 8, 224, 224, C_DIM);
+    cv_rect(10, 10, 220, 220, C_BLACK);
+    cv_text(18, 18, &FONT_B, "FX", C_HI);
+    cv_text(176, 20, &FONT_XS, "FX RETURN", C_GRAY);
+    if (effect)
+        cv_text(18, 52, &FONT_M, effect->name, C_WHITE);
+    cv_text(18, 80, &FONT_XS, "SEL CYCLES EFFECT", C_GRAY);
+
+    for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
+         ++parameter) {
+        int32_t x = parameter_x[parameter];
+        const FmControlDescriptor *control = effect &&
+                parameter < effect->parameter_count
+            ? &effect->parameters[parameter] : 0;
+        const char *name = control ? control->name : "--";
+        int32_t value = fm_fx_shell_value(&voice.fx, parameter);
+        int32_t width = control && control->maximum > control->minimum
+            ? (value - control->minimum) * 40 /
+              (control->maximum - control->minimum) : 0;
+        char text[16];
+
+        cv_text(x, 126, &FONT_XS, name, C_GRAY);
+        boaro_int_text(value, text);
+        cv_text(x, 143, &FONT_B, text, C_HI);
+        cv_rect(x, 178, 40, 3, C_DIM);
+        cv_rect(x, 178, width, 3, C_HI);
+    }
+    cv_text(18, 211, &FONT_XS, "K1-K3 GAIN / BIAS / VOLTS", C_GRAY);
     cv_blit(0, 0);
 }
 
@@ -2553,6 +2683,12 @@ static uint32_t product_ui_signature(void)
 {
     uint32_t signature = 2166136261u;
     signature = (signature ^ (uint32_t)voice.product_screen) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.fx.active) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.fx.selected) * 16777619u;
+    for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
+         ++parameter)
+        signature = (signature ^ (uint32_t)fm_fx_shell_value(
+            &voice.fx, parameter)) * 16777619u;
     signature = (signature ^ (uint32_t)voice.credits_page) * 16777619u;
     signature = (signature ^ (uint32_t)voice.midi_page) * 16777619u;
     signature = (signature ^ (uint32_t)voice.geddy_foot) * 16777619u;
@@ -2592,6 +2728,13 @@ static void draw_product_ui(void)
     if (voice.midi_page) {
         if (signature != last_signature)
             draw_midi_page();
+        last_signature = signature;
+        return;
+    }
+
+    if (voice.fx.active) {
+        if (signature != last_signature)
+            draw_fx_page();
         last_signature = signature;
         return;
     }
@@ -2821,6 +2964,19 @@ int app_expect(const char *what, int *got)
         *got = voice.play_red;
     else if (same_text(what, "pong_play_led"))
         *got = (voice.led_buttons & (1u << B_PLAY)) ? 1 : 0;
+    else if (same_text(what, "fx_page"))
+        *got = voice.fx.active;
+    else if (same_text(what, "fx_selected"))
+        *got = voice.fx.active ? (int)voice.fx.selected : -1;
+    else if (what[0] == 'f' && what[1] == 'x' && what[2] == '_'
+             && what[3] == 'p' && what[4] == 'a' && what[5] == 'r'
+             && what[6] == 'a' && what[7] == 'm' && what[8] >= '0'
+             && what[8] <= '3' && what[9] == 0)
+        *got = fm_fx_shell_value(&voice.fx, what[8] - '0');
+    else if (same_text(what, "fx_input_peak"))
+        *got = (int)voice.debug_fx_input_peak;
+    else if (same_text(what, "fx_output_peak"))
+        *got = (int)voice.debug_fx_output_peak;
     else if (same_text(what, "pong_last_note"))
         *got = voice.pong_note;
     else if (same_text(what, "pong_note_valid"))

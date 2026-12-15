@@ -309,9 +309,30 @@ expect p_octave 0
 tap OCT-
 wait 30
 expect p_octave 0
+# The Germanium OD is a post-filter effect. FX opens/closes its page, SEL
+# cycles registered effects, and K1-K3 route to Gain, Bias, and Volts.
 tap FX
-tap ARP
 wait 30
+expect fx_page 1
+expect fx_selected 0
+expect fx_param0 0
+expect fx_param1 64
+expect fx_param2 127
+turn K1 32
+turn K2 -16
+turn K3 -64
+wait 30
+expect fx_param0 32
+expect fx_param1 48
+expect fx_param2 63
+expect fx_input_peak >0
+expect fx_output_peak >0
+tap SEL
+wait 30
+expect fx_selected 0
+tap FX
+wait 30
+expect fx_page 0
 expect product_screen 0
 expect p_octave 0
 key 0 down 100 0

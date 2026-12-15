@@ -17,6 +17,7 @@ on:
       - "fmhub.json"
       - "fmhub.md"
       - "docs/firmware-hub-readiness.md"
+      - "docs/boaro-germanium-od-model.md"
       - "THIRD_PARTY_NOTICES.md"
       - ".github/workflows/boaro-native-skeleton.yml"
   workflow_dispatch:
@@ -501,6 +502,12 @@ jobs:
           test "${#packages[@]}" -eq 1
           test -s boaro/build/firmware.json
           test -s boaro/framework/fx.h
+          grep -Fq 'germanium_od_process' boaro/app.c
+          grep -Fq 'Gain increases the drive' boaro/app.c
+          grep -Fq 'GERM OD' boaro/app.c
+          grep -Fq 'fx_page' boaro/app.c
+          grep -Fq 'voice.filter_state[3]' boaro/app.c
+          grep -Fq 'sample = germanium_od_process(sample)' boaro/app.c
           grep -Fq 'phase_increment' boaro/app.c
           grep -Fq 'BOARO_PAGE_FILTER' boaro/app.c
           grep -Fq 'phase_increment_b' boaro/app.c
