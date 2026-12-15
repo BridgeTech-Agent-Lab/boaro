@@ -41,8 +41,9 @@ miss resets the ball to center without a score.
 
 Paddle collisions trigger a short note selected uniformly from MIDI notes
 `29..43` inclusive (F0 through G2) using the current patch. Pong consumes
-physical and incoming MIDI notes while active, keeps `LFO` lit, and exits on a
-short LFO press. It does not change or persist BoarO settings.
+physical and incoming MIDI notes while active, keeps `LFO` lit, sets PLAY/STOP's
+dedicated red indicator, and exits on a short PLAY/STOP press. It does not
+change or persist BoarO settings.
 
 ## Product identity
 

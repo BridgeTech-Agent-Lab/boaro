@@ -613,6 +613,9 @@ jobs:
           grep -Fq 'expect pong_note_valid 1' boaro/tests/basic.txt
           grep -Fq 'pong_wait_lfo_release' boaro/app.c
           grep -Fq 'pong_short_press' boaro/app.c
+          grep -Fq 'plat_play_red(voice.play_red)' boaro/app.c
+          grep -Fq 'expect pong_play_red 1' boaro/tests/basic.txt
+          grep -Fq 'tap PLAY' boaro/tests/basic.txt
           grep -Fq 'held_source' boaro/app.c
           grep -Fq 'status == 0xB0u && note == 123' boaro/app.c
           grep -Fq 'status == 0xB0u && note == 120' boaro/app.c
@@ -747,7 +750,7 @@ jobs:
               "boaro_pong_geddy_foot_paddles true\n"
               "boaro_pong_preset_left_paddle true\n"
               "boaro_pong_collision_notes_29_43 true\n"
-              "boaro_pong_short_lfo_exit true\n"
+              "boaro_pong_red_play_exit true\n"
               "boaro_external_midi_low_register_clamp true\n"
               "boaro_external_midi_upper_c5_range true\n"
               "boaro_filter_runtime_telemetry true\n"

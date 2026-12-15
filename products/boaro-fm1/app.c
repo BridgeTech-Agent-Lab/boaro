@@ -67,6 +67,7 @@ typedef struct {
     uint8_t lfo_hold_triggered;
     uint8_t pong_active;
     uint8_t pong_wait_lfo_release;
+    uint8_t play_red;
     uint8_t pong_short_press;
     int16_t pong_left_y;
     int16_t pong_right_y;
@@ -959,6 +960,11 @@ static void drain_buttons(void)
     }
 
     if (voice.pong_active) {
+        if (pressed & play_mask) {
+            stop_pong();
+            voice.buttons = buttons;
+            return;
+        }
         if (voice.pong_wait_lfo_release) {
             if (!(buttons & lfo_mask))
                 voice.pong_wait_lfo_release = 0u;
@@ -1158,8 +1164,10 @@ static void boaro_update_lights(void)
     bright_keys &= all_keys;
     voice.led_buttons = bright_buttons;
     voice.led_keys = bright_keys;
+    voice.play_red = voice.pong_active;
     plat_lights(bright_buttons, bright_keys,
                 all_buttons & ~bright_buttons, all_keys & ~bright_keys, 1);
+    plat_play_red(voice.play_red);
 }
 
 static int product_control_live(uint32_t page, uint32_t role);
@@ -2806,6 +2814,8 @@ int app_expect(const char *what, int *got)
         *got = (int)voice.pong_hits;
     else if (same_text(what, "pong_lfo_led"))
         *got = (voice.led_buttons & (1u << B_LFO)) ? 1 : 0;
+    else if (same_text(what, "pong_play_red"))
+        *got = voice.play_red;
     else if (same_text(what, "pong_last_note"))
         *got = voice.pong_note;
     else if (same_text(what, "pong_note_valid"))
