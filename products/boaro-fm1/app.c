@@ -1066,6 +1066,16 @@ static void drain_touch(void)
     voice.touch_keys = keys;
 }
 
+static void boaro_handle_octave_buttons(uint32_t pressed)
+{
+    if (voice.developer_ui)
+        return;
+    if (pressed & (1u << B_OCTDN))
+        voice.performance_octave = 0u;
+    if (pressed & (1u << B_OCTUP))
+        voice.performance_octave = 1u;
+}
+
 static void drain_buttons(void)
 {
     uint32_t buttons = plat_buttons();
@@ -1076,6 +1086,9 @@ static void drain_buttons(void)
     uint32_t rec_mask = 1u << B_REC;
     uint32_t lfo_mask = 1u << B_LFO;
     uint32_t fx_mask = 1u << B_FX;
+
+    /* Modal pages return early below, so range selection is handled first. */
+    boaro_handle_octave_buttons(pressed);
 
     /* Credits are a separate input mode. EDIT remains the active-page cue;
      * PLAY/STOP is the sole exit control. */
@@ -1254,11 +1267,6 @@ static void drain_buttons(void)
             cycle_mode_steps(-1);
         if (pressed & (1u << B_OCTUP))
             cycle_mode_steps(1);
-    } else {
-        if (pressed & (1u << B_OCTDN))
-            voice.performance_octave = 0;
-        if (pressed & (1u << B_OCTUP))
-            voice.performance_octave = 1;
     }
 
     /* SEL cycles the visible UI pages. In Developer UI it switches the two
@@ -1319,8 +1327,6 @@ static void boaro_update_lights(void)
             bright_buttons |= 1u << B_HOME;
         if (voice.decay)
             bright_buttons |= 1u << B_SAVE;
-        if (!voice.developer_ui)
-            bright_buttons |= 1u << (voice.performance_octave ? B_OCTUP : B_OCTDN);
         if (voice.developer_ui)
             bright_buttons |= 1u << B_EDIT;
         if (voice.gate)
@@ -1328,6 +1334,9 @@ static void boaro_update_lights(void)
         if (voice.arp.active)
             bright_buttons |= 1u << B_ARP;
     }
+
+    if (!voice.developer_ui)
+        bright_buttons |= 1u << (voice.performance_octave ? B_OCTUP : B_OCTDN);
 
     /* MIDI notes can illuminate their corresponding physical key when they
      * fall inside the currently selected performance octave. */
