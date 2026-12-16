@@ -88,6 +88,7 @@ typedef struct {
     uint32_t pong_hits;
     uint16_t settings_save_delay;
     uint8_t settings_save_pending;
+    uint8_t settings_dirty;
     uint32_t led_buttons;
     uint32_t led_keys;
     uint16_t edit_hold_frames;
@@ -413,12 +414,17 @@ static void settings_capture(boaro_settings_t *saved)
 static void settings_save(void)
 {
     boaro_settings_t saved;
+    int result;
+
     settings_capture(&saved);
-    (void)plat_store_save(OBJ_SETTINGS, &saved, sizeof saved);
+    result = plat_store_save(OBJ_SETTINGS, &saved, sizeof saved);
+    if (result == (int)sizeof saved)
+        voice.settings_dirty = 0u;
 }
 
 static void settings_save_deferred(void)
 {
+    voice.settings_dirty = 1u;
     voice.settings_save_pending = 1;
     voice.settings_save_delay = BOARO_SETTINGS_SAVE_DELAY_FRAMES;
 }
@@ -3167,6 +3173,8 @@ int app_expect(const char *what, int *got)
         *got = (int)fm_arp_steps(&voice.arp);
     else if (same_text(what, "settings_pending"))
         *got = voice.settings_save_pending;
+    else if (same_text(what, "settings_dirty"))
+        *got = voice.settings_dirty;
     else if (same_text(what, "led_buttons"))
         *got = (int)voice.led_buttons;
     else if (same_text(what, "led_keys"))
