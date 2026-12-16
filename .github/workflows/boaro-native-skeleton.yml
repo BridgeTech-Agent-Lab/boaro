@@ -514,6 +514,9 @@ jobs:
           grep -Fq 'germanium_od_process' boaro/app.c
           grep -Fq 'Gain increases the drive' boaro/app.c
           grep -Fq 'GERM OD' boaro/app.c
+          grep -Fq 'bassballs_process' boaro/app.c
+          grep -Fq 'BASS BALLS' boaro/app.c
+          grep -Fq 'sample = bassballs_process(sample)' boaro/app.c
           grep -Fq 'fx_page' boaro/app.c
           grep -Fq 'voice.filter_state[3]' boaro/app.c
           grep -Fq 'sample = germanium_od_process(sample)' boaro/app.c

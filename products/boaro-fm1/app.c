@@ -36,6 +36,9 @@ typedef struct {
     uint32_t debug_audio_output_peak;
     uint32_t debug_fx_input_peak;
     uint32_t debug_fx_output_peak;
+    uint32_t bassballs_envelope;
+    int32_t bassballs_low[2];
+    int32_t bassballs_band[2];
     int note;
     int gate;
     uint8_t held[128];
@@ -163,8 +166,16 @@ static const FmControlDescriptor germanium_od_parameters[] = {
     {402u, "VOLTS", "supply", 0, 127, 127, FM_CONTROL_EDITABLE}
 };
 
+static const FmControlDescriptor bassballs_parameters[] = {
+    {403u, "SENS", "sensitivity", 0, 127, 32, FM_CONTROL_EDITABLE},
+    {404u, "RESP", "response", 0, 127, 64, FM_CONTROL_EDITABLE},
+    {405u, "SPACE", "filter spacing", 0, 127, 64, FM_CONTROL_EDITABLE},
+    {406u, "FUZZ", "distortion", 0, 127, 0, FM_CONTROL_EDITABLE}
+};
+
 static const FmFxDescriptor boaro_fx_descriptors[] = {
-    {400u, "GERM OD", 3u, germanium_od_parameters}
+    {400u, "GERM OD", 3u, germanium_od_parameters},
+    {401u, "BASS BALLS", 4u, bassballs_parameters}
 };
 
 /* Phase increments for C0 through B0 at the native FM-1 audio rate. */
@@ -287,9 +298,9 @@ static int32_t germanium_od_soft_clip(int32_t sample, int32_t limit)
 
 static int32_t germanium_od_process(int32_t sample)
 {
-    int32_t gain = fm_fx_shell_value(&voice.fx, 0u);
-    int32_t bias = fm_fx_shell_value(&voice.fx, 1u);
-    int32_t volts = fm_fx_shell_value(&voice.fx, 2u);
+    int32_t gain = voice.fx.effects[0].values[0];
+    int32_t bias = voice.fx.effects[0].values[1];
+    int32_t volts = voice.fx.effects[0].values[2];
     int32_t headroom = 16000 + (volts * 32000) / 127;
     int32_t bias_shift = ((bias - 64) * headroom) / 256;
     int32_t positive_limit = headroom + bias_shift;
@@ -300,6 +311,72 @@ static int32_t germanium_od_process(int32_t sample)
     return driven >= 0
         ? germanium_od_soft_clip(driven, positive_limit)
         : germanium_od_soft_clip(driven, negative_limit);
+}
+
+static int32_t bassballs_filter(int32_t sample, int32_t *low,
+                                int32_t *band, uint32_t frequency_q16,
+                                uint32_t damping_q16)
+{
+    int32_t high;
+
+    *low += filter_q16_multiply(*band, frequency_q16);
+    high = sample - *low
+        - filter_q16_multiply(*band, damping_q16);
+    *band += filter_q16_multiply(high, frequency_q16);
+    return *band;
+}
+
+/* Bass Balls-inspired twin dynamic filter. This is a compact behavioral
+ * model: a sensitivity-controlled envelope drives two narrow, offset filters,
+ * with optional harmonic enrichment before the pair. It intentionally models
+ * the musical behavior rather than copying the analog circuit component by
+ * component. */
+static int32_t bassballs_process(int32_t sample)
+{
+    uint32_t sensitivity = (uint32_t)voice.fx.effects[1].values[0];
+    uint32_t response = (uint32_t)voice.fx.effects[1].values[1];
+    uint32_t spacing = (uint32_t)voice.fx.effects[1].values[2];
+    uint32_t fuzz = (uint32_t)voice.fx.effects[1].values[3];
+    uint32_t level = boaro_abs_sample(sample) >> 3;
+    uint32_t target;
+    uint32_t sweep;
+    uint32_t frequency_a;
+    uint32_t frequency_b;
+    int32_t filtered_a;
+    int32_t filtered_b;
+
+    if (level > 65535u)
+        level = 65535u;
+    target = (level * sensitivity) / 127u;
+    if (target > voice.bassballs_envelope) {
+        uint32_t difference = target - voice.bassballs_envelope;
+        uint32_t step = difference >> 6;
+        voice.bassballs_envelope += step ? step : 1u;
+    } else if (voice.bassballs_envelope > target) {
+        uint32_t difference = voice.bassballs_envelope - target;
+        uint32_t step = difference >> 9;
+        voice.bassballs_envelope -= step ? step : 1u;
+    }
+
+    if (fuzz) {
+        uint32_t drive_q8 = 256u + (fuzz * 768u) / 127u;
+        int32_t driven = filter_q16_multiply(sample, drive_q8 * 256u);
+        int32_t limit = 50000 - (int32_t)((fuzz * 30000u) / 127u);
+        sample = germanium_od_soft_clip(driven, limit);
+    }
+
+    sweep = (voice.bassballs_envelope * response) / 127u;
+    frequency_a = 5000u + (sweep * 30000u) / 65535u;
+    frequency_b = frequency_a + 2500u + (spacing * 18000u) / 127u;
+    if (frequency_b > 60000u)
+        frequency_b = 60000u;
+    filtered_a = bassballs_filter(sample, &voice.bassballs_low[0],
+                                   &voice.bassballs_band[0], frequency_a,
+                                   18000u);
+    filtered_b = bassballs_filter(sample, &voice.bassballs_low[1],
+                                   &voice.bassballs_band[1], frequency_b,
+                                   18000u);
+    return (sample >> 2) + ((filtered_a + filtered_b) * 3) / 8;
 }
 
 static int32_t b_interval_q16(void)
@@ -1697,6 +1774,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         if (boaro_abs_sample(sample) > fx_input_peak)
             fx_input_peak = boaro_abs_sample(sample);
         sample = germanium_od_process(sample);
+        sample = bassballs_process(sample);
         if (boaro_abs_sample(sample) > fx_output_peak)
             fx_output_peak = boaro_abs_sample(sample);
         sample = boaro_output_sample(sample, master);
@@ -2127,7 +2205,10 @@ static void draw_fx_page(void)
         cv_rect(x, 178, 40, 3, C_DIM);
         cv_rect(x, 178, width, 3, C_HI);
     }
-    cv_text(18, 211, &FONT_XS, "K1-K3 GAIN / BIAS / VOLTS", C_GRAY);
+    cv_text(18, 211, &FONT_XS,
+            effect && effect->id == 401u
+                ? "K1 SENS K2 RESP K3 SPACE K4 FUZZ"
+                : "K1-K3 GAIN / BIAS / VOLTS", C_GRAY);
     cv_blit(0, 0);
 }
 

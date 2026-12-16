@@ -421,6 +421,22 @@ wait 30
 expect note -1
 tap SEL
 wait 30
+expect fx_selected 1
+expect fx_param0 32
+expect fx_param1 64
+expect fx_param2 64
+expect fx_param3 0
+turn K1 10
+turn K2 -8
+turn K3 12
+turn K4 20
+wait 30
+expect fx_param0 42
+expect fx_param1 56
+expect fx_param2 76
+expect fx_param3 20
+tap SEL
+wait 30
 expect fx_selected 0
 tap FX
 wait 30
