@@ -96,8 +96,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tar -czf "boaro-web-${RELEASE_TAG}.tar.gz" -C site .
-          test -s "boaro-web-${RELEASE_TAG}.tar.gz"
+          release_version="${RELEASE_TAG#boaro-}"
+          tar -czf "boaro-web-${release_version}.tar.gz" -C site .
+          test -s "boaro-web-${release_version}.tar.gz"
 
       - name: Attach website archive to release
         env:
@@ -105,8 +106,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          release_version="${RELEASE_TAG#boaro-}"
           gh release upload "$RELEASE_TAG" \
-            "boaro-web-${RELEASE_TAG}.tar.gz" \
+            "boaro-web-${release_version}.tar.gz" \
             --repo "$GITHUB_REPOSITORY" \
             --clobber
 
