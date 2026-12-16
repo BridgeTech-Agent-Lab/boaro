@@ -1127,8 +1127,11 @@ static void drain_buttons(void)
     }
 
     if (voice.fx.active) {
-        if (pressed & fx_mask)
+        if (pressed & play_mask) {
             fm_fx_shell_exit(&voice.fx);
+            voice.play_hold_frames = 0;
+            voice.play_hold_triggered = 0;
+        }
         if (pressed & (1u << B_SEL))
             fm_fx_shell_cycle(&voice.fx);
         voice.buttons = buttons;
@@ -1308,6 +1311,7 @@ static void boaro_update_lights(void)
         bright_buttons |= 1u << B_PLAY;
     } else if (voice.fx.active) {
         bright_buttons |= 1u << B_FX;
+        bright_buttons |= 1u << B_PLAY;
     } else if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
         /* Match Pong's visible exit cue: the PLAY control is both promoted
@@ -1342,7 +1346,7 @@ static void boaro_update_lights(void)
     bright_keys &= all_keys;
     voice.led_buttons = bright_buttons;
     voice.led_keys = bright_keys;
-    voice.play_red = voice.pong_active || voice.midi_page;
+    voice.play_red = voice.pong_active || voice.midi_page || voice.fx.active;
     plat_lights(bright_buttons, bright_keys,
                 all_buttons & ~bright_buttons, all_keys & ~bright_keys, 1);
     plat_play_red(voice.play_red);
@@ -2071,7 +2075,7 @@ static void draw_fx_page(void)
     cv_rect(8, 8, 224, 224, C_DIM);
     cv_rect(10, 10, 220, 220, C_BLACK);
     cv_text(18, 18, &FONT_B, "FX", C_HI);
-    cv_text(176, 20, &FONT_XS, "FX RETURN", C_GRAY);
+    cv_text(176, 20, &FONT_XS, "PLAY EXIT", C_GRAY);
     if (effect)
         cv_text(18, 52, &FONT_M, effect->name, C_WHITE);
     cv_text(18, 80, &FONT_XS, "SEL CYCLES EFFECT", C_GRAY);

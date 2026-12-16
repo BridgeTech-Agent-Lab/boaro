@@ -154,8 +154,9 @@ parameter.
 | SEL | Cycle Product UI screens; switch Developer UI diagnostic pages |
 | OCT- | Select low performance range |
 | OCT+ | Select high performance range |
-| FX | Open the reusable FX shell |
+| FX | Open the reusable FX shell; remains lit while active |
 | ARP | Toggle the arpeggiator |
+| PLAY/STOP | Red exit control for MIDI, FX, Credits, and Pong pages |
 | ENV / LFO | Reserved for future features |
 | HOME | Glide |
 | SAVE | Decay |
