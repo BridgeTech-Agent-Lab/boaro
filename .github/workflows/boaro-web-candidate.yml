@@ -1,0 +1,101 @@
+name: boaro-web-candidate
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "BoarO release tag whose firmware package should be deployed"
+        required: true
+        default: boaro-v1.1.0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.release_tag }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    name: Package BoarO browser installer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
+
+      - name: Download and verify release firmware
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RELEASE_TAG" in
+            boaro-v*) ;;
+            *) echo "unexpected release tag: $RELEASE_TAG" >&2; exit 1 ;;
+          esac
+          mkdir -p site/downloads
+          release_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}"
+          curl --fail --location --retry 3 \
+            "$release_url/boaro-usb.fwsc" \
+            --output site/downloads/boaro-usb.fwsc
+          curl --fail --location --retry 3 \
+            "$release_url/SHA256SUMS" \
+            --output "$RUNNER_TEMP/release-SHA256SUMS"
+          expected_hash="$(awk '$NF == "boaro-usb.fwsc" { print $1; exit }' "$RUNNER_TEMP/release-SHA256SUMS")"
+          test -n "$expected_hash"
+          actual_hash="$(sha256sum site/downloads/boaro-usb.fwsc | awk '{print $1}')"
+          test "$actual_hash" = "$expected_hash"
+          printf '%s  downloads/boaro-usb.fwsc\n' "$actual_hash" > site/SHA256SUMS
+
+      - name: Assemble website payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site/web/vendor/fm1-base
+          cp install.html site/install.html
+          cp web/boaro-installer.js site/web/boaro-installer.js
+          cp web/vendor/fm1-base/fm1ota.js site/web/vendor/fm1-base/fm1ota.js
+          cp web/vendor/fm1-base/fm1pkg.js site/web/vendor/fm1-base/fm1pkg.js
+          cp web/vendor/fm1-base/fm1ports.js site/web/vendor/fm1-base/fm1ports.js
+          cp web/vendor/fm1-base/NOTICE.md site/web/vendor/fm1-base/NOTICE.md
+          cat > site/README.md <<EOF
+          # BoarO web installer payload
+
+          Release: ${RELEASE_TAG}
+
+          Deploy the contents of this directory at the website's `/boaro/` path.
+          The package belongs at `/boaro/downloads/boaro-usb.fwsc`.
+          EOF
+
+      - name: Validate website payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s site/install.html
+          test -s site/web/boaro-installer.js
+          test -s site/downloads/boaro-usb.fwsc
+          test -s site/SHA256SUMS
+          node --check site/web/boaro-installer.js
+          node --check site/web/vendor/fm1-base/fm1ota.js
+          node --check site/web/vendor/fm1-base/fm1pkg.js
+          node --check site/web/vendor/fm1-base/fm1ports.js
+          grep -Fq 'data-package-url="./downloads/boaro-usb.fwsc"' site/install.html
+          grep -Fq 'const PACKAGE_URL = "./downloads/boaro-usb.fwsc";' site/web/boaro-installer.js
+          grep -Fq 'const EXPECTED_PRODUCT = "FM-1_7265010100";' site/web/boaro-installer.js
+          grep -Fq "boaro-v1.1.0/boaro-usb.fwsc" site/install.html
+          (cd site && sha256sum -c SHA256SUMS)
+
+      - name: Upload deployable website candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: boaro-web-${{ github.run_number }}-candidate
+          path: site
+          if-no-files-found: error
+          retention-days: 30
