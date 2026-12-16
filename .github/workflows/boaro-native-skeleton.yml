@@ -627,7 +627,9 @@ jobs:
           grep -Fq 'static void draw_midi_page(void)' boaro/app.c
           grep -Fq 'voice.midi_channel' boaro/app.c
           grep -Fq 'voice.play_red = voice.pong_active || voice.midi_page || voice.fx.active' boaro/app.c
+          grep -Fq '|| voice.credits_page' boaro/app.c
           grep -Fq 'bright_buttons |= 1u << B_PLAY' boaro/app.c
+          grep -Fq 'expect credits_page 1' boaro/tests/basic.txt
           grep -Fq 'expect play_red 1' boaro/tests/basic.txt
           grep -Fq 'FmArpeggiator arp' boaro/app.c
           grep -Fq 'fm_arp_tick' boaro/app.c

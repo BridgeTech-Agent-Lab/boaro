@@ -36,10 +36,13 @@ shot boaro-credits.png
 release EDIT
 # Give the host UI frame time to observe the opening long-press release.
 wait 40
-press EDIT
+expect play_red 1
+tap EDIT
+wait 40
+expect credits_page 1
+tap PLAY
 wait 40
 expect credits_page 0
-release EDIT
 expect product_screen 0
 shot boaro-product-screen-1.png
 tap SEL

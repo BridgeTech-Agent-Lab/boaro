@@ -1077,26 +1077,18 @@ static void drain_buttons(void)
     uint32_t lfo_mask = 1u << B_LFO;
     uint32_t fx_mask = 1u << B_FX;
 
-    /* Credits are a separate input mode. Ignore the held EDIT gesture that
-     * opened the page, reset it when released, and use the next EDIT hold to
-     * exit. This also keeps the behavior deterministic in the host fixture,
-     * which samples button state once per frame. */
+    /* Credits are a separate input mode. EDIT remains the active-page cue;
+     * PLAY/STOP is the sole exit control. */
     if (voice.credits_page) {
-        if (buttons & edit_mask) {
-            if (!voice.edit_hold_triggered) {
-                voice.credits_page = 0;
-                voice.product_screen = 0;
-                voice.edit_hold_frames = BOARO_EDIT_HOLD_FRAMES;
-                voice.edit_hold_triggered = 1u;
-            }
-        } else {
-            voice.edit_hold_frames = 0;
-            voice.edit_hold_triggered = 0;
-        }
-        if (voice.credits_page
-            && (pressed & ((1u << B_OCTDN) | (1u << B_OCTUP)))) {
+        if (pressed & play_mask) {
             voice.credits_page = 0;
             voice.product_screen = 0;
+            voice.play_hold_frames = 0;
+            voice.play_hold_triggered = 0;
+        }
+        if (!(buttons & edit_mask)) {
+            voice.edit_hold_frames = 0;
+            voice.edit_hold_triggered = 0;
         }
         voice.buttons = buttons;
         return;
@@ -1319,6 +1311,7 @@ static void boaro_update_lights(void)
         bright_buttons |= 1u << B_PLAY;
     } else if (voice.credits_page) {
         bright_buttons |= 1u << B_EDIT;
+        bright_buttons |= 1u << B_PLAY;
     } else {
         /* SEL is BoarO's page selector in normal and Developer UI modes. */
         bright_buttons |= 1u << B_SEL;
@@ -1346,7 +1339,8 @@ static void boaro_update_lights(void)
     bright_keys &= all_keys;
     voice.led_buttons = bright_buttons;
     voice.led_keys = bright_keys;
-    voice.play_red = voice.pong_active || voice.midi_page || voice.fx.active;
+    voice.play_red = voice.pong_active || voice.midi_page || voice.fx.active
+        || voice.credits_page;
     plat_lights(bright_buttons, bright_keys,
                 all_buttons & ~bright_buttons, all_keys & ~bright_keys, 1);
     plat_play_red(voice.play_red);
@@ -2007,6 +2001,7 @@ static void draw_credits_page(void)
     cv_rect(10, 10, 220, 220, C_BLACK);
     cv_text(16, 17, &FONT_B, "BOARO", C_HI);
     cv_text(168, 19, &FONT_T, BOARO_VERSION_LABEL, C_WHITE);
+    cv_text(176, 90, &FONT_XS, "PLAY EXIT", C_GRAY);
     cv_rect(16, 39, 208, 1, C_DIM);
     draw_geddy_foot_mask(154, 44, C_WHITE, 2u);
 
