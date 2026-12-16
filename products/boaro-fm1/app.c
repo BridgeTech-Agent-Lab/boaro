@@ -173,7 +173,7 @@ static const FmControlDescriptor bassballs_parameters[] = {
 
 static const FmFxDescriptor boaro_fx_descriptors[] = {
     {400u, "GERM OD", 3u, germanium_od_parameters},
-    {401u, "BASS BALLS", 4u, bassballs_parameters}
+    {401u, "BASS BALLS", 2u, bassballs_parameters}
 };
 
 /* Phase increments for C0 through B0 at the native FM-1 audio rate. */
