@@ -12,7 +12,7 @@ on:
         default: boaro-v1.1.0
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.release_tag }}
@@ -91,6 +91,24 @@ jobs:
           grep -Fq 'const EXPECTED_PRODUCT = "FM-1_7265010100";' site/web/boaro-installer.js
           grep -Fq "boaro-v1.1.0/boaro-usb.fwsc" site/install.html
           (cd site && sha256sum -c SHA256SUMS)
+
+      - name: Create stable website release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -czf "boaro-web-${RELEASE_TAG}.tar.gz" -C site .
+          test -s "boaro-web-${RELEASE_TAG}.tar.gz"
+
+      - name: Attach website archive to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" \
+            "boaro-web-${RELEASE_TAG}.tar.gz" \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
 
       - name: Upload deployable website candidate
         uses: actions/upload-artifact@v4
