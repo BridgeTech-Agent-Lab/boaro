@@ -1307,7 +1307,7 @@ static void boaro_update_lights(void)
 
     if (voice.pong_active) {
         /* PLAY/STOP's dedicated red LED is the Pong exit cue. */
-        bright_buttons &= ~(1u << B_LFO);
+        bright_buttons |= 1u << B_LFO;
         bright_buttons |= 1u << B_PLAY;
     } else if (voice.fx.active) {
         bright_buttons |= 1u << B_FX;

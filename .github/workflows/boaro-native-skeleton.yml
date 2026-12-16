@@ -643,6 +643,7 @@ jobs:
           grep -Fq 'geddy_foot' boaro/app.c
           grep -Fq 'expect geddy_foot 1' boaro/tests/basic.txt
           grep -Fq 'expect geddy_foot 0' boaro/tests/basic.txt
+          grep -Fq 'expect pong_lfo_led 1' boaro/tests/basic.txt
           grep -Fq 'BOARO_PLAY_HOLD_FRAMES' boaro/app.c
           grep -Fq 'BOARO_REC_HOLD_FRAMES' boaro/app.c
           grep -Fq 'restore_bouncy_bass' boaro/app.c
