@@ -104,8 +104,8 @@ jobs:
           PY
           grep -Fq 'const PACKAGE_URL = "./downloads/boaro-usb.fwsc";' web/boaro-installer.js
           grep -Fq 'data-package-url="./downloads/boaro-usb.fwsc"' install.html
-          grep -Fq 'const EXPECTED_PRODUCT = "FM-1_7265010003";' web/boaro-installer.js
-          grep -Fq 'boaro-v1.0.3/boaro-usb.fwsc' install.html
+          grep -Fq 'const EXPECTED_PRODUCT = "FM-1_7265010100";' web/boaro-installer.js
+          grep -Fq 'boaro-v1.1.0/boaro-usb.fwsc' install.html
           grep -Fq 'BridgeTech-Agent-Lab/boaro' install.html
           ! grep -Fq 'BridgeTech-Agent-Lab/fm1-firmware' install.html
           ! grep -Fq 'FM-1_1200' web/boaro-installer.js
@@ -562,7 +562,7 @@ jobs:
           grep -Fq '#include "ui/boaro_splash_assets.h"' boaro/app.c
           grep -Fq '#include "version.h"' boaro/app.c
           grep -Fq '#include "build_id.h"' boaro/app.c
-          grep -Fq '#define BOARO_VERSION "1.0.3"' boaro/version.h
+          grep -Fq '#define BOARO_VERSION "1.1.0"' boaro/version.h
           grep -Fq '#define BOARO_VERSION_LABEL "VERSION: " BOARO_VERSION_DISPLAY' boaro/version.h
           grep -Fq 'draw_boaro_splash' boaro/app.c
           grep -Fq '#define APP_SPLASH' boaro/app.h

@@ -8,13 +8,9 @@ FM-1 Foundation snapshot and the open-source `fm1-base` packaging path.
 
 ## Current status
 
-This repository is the new BoarO release home. The migration snapshot is
-complete, but the next public release has not been published here yet.
-
-The historical BoarO v1.0.2 package remains in the original project
-repository. The next release will be rebuilt here as v1.0.3 with the unique
-community identity `FM-1_7265010003`; its exact package hash and installer
-links will be updated only after the tagged CI build succeeds.
+This repository is the BoarO release home. The v1.1.0 release candidate is
+being prepared here with the unique community identity `FM-1_7265010100`.
+Its package hash and installer links are finalized by the tagged CI build.
 
 ## Instrument
 
@@ -26,6 +22,8 @@ links will be updated only after the tagged CI build succeeds.
 - USB, TRS, and Bluetooth MIDI input with selectable receiving channel;
 - a MIDI management page with tempo, clock, rate, pattern, and a four-mode
   arpeggiator;
+- a post-filter FX page with Germanium Overdrive and Bass Balls-style twin
+  dynamic filters, both bypassed by default;
 - low-register external-MIDI protection, persistence, LED feedback, and a
   long-press PLAY/STOP panic function;
 - long-press REC restoration of the Bouncy Bass-derived Variable state;
@@ -54,7 +52,7 @@ validates package identity, and publishes a three-file handoff candidate:
 - `SHA256SUMS`
 - `README.md` with build provenance
 
-Release tags use the form `boaro-v1.0.3`. Hardware flashing remains a
+Release tags use the form `boaro-v1.1.0`. Hardware flashing remains a
 separate explicit operation. The release candidate must be tested on a real
 FM-1 from stock V15 and from another firmware before Hub submission.
 

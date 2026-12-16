@@ -8,7 +8,7 @@ import {
 } from "./vendor/fm1-base/fm1pkg.js";
 
 const PACKAGE_URL = "./downloads/boaro-usb.fwsc";
-const EXPECTED_PRODUCT = "FM-1_7265010003";
+const EXPECTED_PRODUCT = "FM-1_7265010100";
 const EXPECTED_PACKAGE_BYTES = null;
 const EXPECTED_PACKAGE_SHA256 = null;
 
@@ -110,7 +110,7 @@ async function loadReleasePackage() {
   try {
     const response = await fetch(PACKAGE_URL, { cache: "no-store" });
     if (!response.ok) throw new Error(`release download returned HTTP ${response.status}`);
-    await prepare(new Uint8Array(await response.arrayBuffer()), "BoarO v1.0.3 package");
+    await prepare(new Uint8Array(await response.arrayBuffer()), "BoarO v1.1.0 package");
   } catch (error) {
     resetDeviceState();
     say("Choose boaro-usb.fwsc to load the verified release package.");
