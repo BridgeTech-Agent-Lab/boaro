@@ -1,8 +1,8 @@
 {
-  "what": "A retro low-register monophonic synthesizer, modeled after the foot-operated classic.",
+  "what": "A Toro/Taurus-inspired low-register monophonic synthesizer.👣",
   "displayname": "BoarO",
   "author": "Haze Anderson",
-  "kinds": ["synth"],
+  "kinds": ["synth","vintage"],
   "cheat": "https://www.hazeanderson.com/boaro/boaro-manual.html",
   "image": "boaro-splash-master.png",
   "color": "#C86B1B",
