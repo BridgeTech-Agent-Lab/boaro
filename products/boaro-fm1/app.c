@@ -1310,6 +1310,9 @@ static void boaro_update_lights(void)
         bright_buttons |= 1u << B_FX;
     } else if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
+        /* Match Pong's visible exit cue: the PLAY control is both promoted
+         * in the button layer and driven by the dedicated red LED. */
+        bright_buttons |= 1u << B_PLAY;
     } else if (voice.credits_page) {
         bright_buttons |= 1u << B_EDIT;
     } else {
@@ -2053,7 +2056,7 @@ static void draw_midi_page(void)
     cv_text(18, 166, &FONT_XS, "K1 MIDI CHANNEL 1-16", C_GRAY);
     cv_text(18, 182, &FONT_XS, "K2 CLOCK  K3 RATE  K4 TYPE", C_GRAY);
     cv_text(18, 200, &FONT_XS, "ARP BUTTON: ", C_GRAY);
-    cv_text(76, 200, &FONT_XS, voice.arp.active ? "ON" : "OFF",
+    cv_text(190, 200, &FONT_XS, voice.arp.active ? "ON" : "OFF",
             voice.arp.active ? C_HI : C_DIM);
     cv_text(65, 218, &FONT_XS, "PLAY EXIT", C_GRAY);
     cv_blit(0, 0);
