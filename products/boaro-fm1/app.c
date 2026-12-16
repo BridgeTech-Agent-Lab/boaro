@@ -2209,14 +2209,17 @@ static void draw_fx_page(void)
         const FmControlDescriptor *control = effect &&
                 parameter < effect->parameter_count
             ? &effect->parameters[parameter] : 0;
-        const char *name = control ? control->name : "--";
-        int32_t value = fm_fx_shell_value(&voice.fx, parameter);
-        int32_t width = control && control->maximum > control->minimum
-            ? (value - control->minimum) * 40 /
-              (control->maximum - control->minimum) : 0;
+        int32_t value;
+        int32_t width;
         char text[16];
 
-        cv_text(x, 126, &FONT_XS, name, C_GRAY);
+        if (!control)
+            continue;
+        value = fm_fx_shell_value(&voice.fx, parameter);
+        width = control->maximum > control->minimum
+            ? (value - control->minimum) * 40 /
+              (control->maximum - control->minimum) : 0;
+        cv_text(x, 126, &FONT_XS, control->name, C_GRAY);
         boaro_int_text(value, text);
         cv_text(x, 143, &FONT_B, text, C_HI);
         cv_rect(x, 178, 40, 3, C_DIM);
