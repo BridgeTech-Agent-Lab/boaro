@@ -392,6 +392,7 @@ expect p_octave 0
 tap FX
 wait 30
 expect fx_page 1
+expect fx_sel_led 1
 tap OCT+
 wait 30
 expect fx_page 1

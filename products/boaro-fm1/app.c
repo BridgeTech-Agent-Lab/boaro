@@ -1422,6 +1422,7 @@ static void boaro_update_lights(void)
         bright_buttons |= 1u << B_PLAY;
     } else if (voice.fx.active) {
         bright_buttons |= 1u << B_FX;
+        bright_buttons |= 1u << B_SEL;
         bright_buttons |= 1u << B_PLAY;
     } else if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
@@ -3264,6 +3265,8 @@ int app_expect(const char *what, int *got)
         *got = (voice.led_buttons & (1u << B_PLAY)) ? 1 : 0;
     else if (same_text(what, "fx_page"))
         *got = voice.fx.active;
+    else if (same_text(what, "fx_sel_led"))
+        *got = (voice.led_buttons & (1u << B_SEL)) ? 1 : 0;
     else if (same_text(what, "fx_selected"))
         *got = voice.fx.active ? (int)voice.fx.selected : -1;
     else if (same_text(what, "fx_enabled"))
