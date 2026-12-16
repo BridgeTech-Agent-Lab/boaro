@@ -331,6 +331,17 @@ wait 20
 turn PRESET 1
 expect settings_pending 1
 expect settings_dirty 1
+# A preset change must not write flash while audio is active. The dirty
+# state remains pending until the note and its release tail are finished.
+midi 90 24 64
+wait 20
+wait 60
+expect settings_pending 1
+expect settings_dirty 1
+midi 80 24 00
+wait 120
+expect settings_pending 0
+expect settings_dirty 0
 wait 30
 expect mode 1
 turn PRESET 1

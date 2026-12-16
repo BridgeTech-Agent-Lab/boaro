@@ -429,6 +429,19 @@ static void settings_save_deferred(void)
     voice.settings_save_delay = BOARO_SETTINGS_SAVE_DELAY_FRAMES;
 }
 
+static int settings_audio_idle(void)
+{
+    return voice.held_count == 0u
+        && !voice.arp.active
+        && voice.note < 0
+        && !voice.gate
+        && voice.envelope_stage == BOARO_ENV_IDLE
+        && voice.filter_stage == BOARO_FILTER_IDLE
+        && voice.envelope == 0u
+        && voice.envelope_b == 0u
+        && voice.filter_envelope == 0u;
+}
+
 static void drain_deferred_settings_save(void)
 {
     if (!voice.settings_save_pending)
@@ -437,8 +450,11 @@ static void drain_deferred_settings_save(void)
         --voice.settings_save_delay;
         return;
     }
+    if (!settings_audio_idle())
+        return;
     settings_save();
-    voice.settings_save_pending = 0;
+    if (!voice.settings_dirty)
+        voice.settings_save_pending = 0;
 }
 
 static void settings_load(void)
