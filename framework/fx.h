@@ -56,7 +56,7 @@ static inline int fm_fx_shell_register(FmFxShell *shell,
 
     instance = &shell->effects[shell->effect_count++];
     instance->descriptor = descriptor;
-    instance->enabled = shell->effect_count == 1u ? 1u : 0u;
+    instance->enabled = 0u;
     for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
          ++parameter) {
         instance->values[parameter] = parameter < descriptor->parameter_count

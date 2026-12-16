@@ -2127,11 +2127,10 @@ static void draw_credits_page(void)
     cv_rect(10, 10, 220, 220, C_BLACK);
     cv_text(16, 17, &FONT_B, "BOARO", C_HI);
     cv_text(168, 19, &FONT_T, BOARO_VERSION_LABEL, C_WHITE);
-    cv_text(176, 90, &FONT_XS, "PLAY EXIT", C_GRAY);
     cv_rect(16, 39, 208, 1, C_DIM);
     draw_geddy_foot_mask(154, 44, C_WHITE, 2u);
 
-    cv_text(16, 49, &FONT_XS, "CREATED BY", C_GRAY);
+    cv_text(16, 49, &FONT_XS, "MADE BY", C_GRAY);
     cv_text(16, 62, &FONT_B, "HAZE ANDERSON", C_WHITE);
 
     cv_text(16, 89, &FONT_XS, "DEVELOPMENT ASSISTANCE", C_GRAY);

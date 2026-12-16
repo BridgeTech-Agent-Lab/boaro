@@ -402,7 +402,7 @@ expect fx_page 1
 expect p_octave 0
 expect play_red 1
 expect fx_selected 0
-expect fx_enabled 1
+expect fx_enabled 0
 expect fx_param0 0
 expect fx_param1 64
 expect fx_param2 127
