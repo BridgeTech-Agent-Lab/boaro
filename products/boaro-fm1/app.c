@@ -418,7 +418,7 @@ static void settings_save(void)
 
     settings_capture(&saved);
     result = plat_store_save(OBJ_SETTINGS, &saved, sizeof saved);
-    if (result == (int)sizeof saved)
+    if (result == 0)
         voice.settings_dirty = 0u;
 }
 
