@@ -340,6 +340,9 @@ expect settings_pending 1
 expect settings_dirty 1
 midi 80 24 00
 wait 120
+expect settings_pending 1
+expect settings_dirty 1
+wait 600
 expect settings_pending 0
 expect settings_dirty 0
 wait 30
