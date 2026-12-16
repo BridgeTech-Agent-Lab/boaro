@@ -1,18 +1,21 @@
 # Third-party notices and licensing
 
-This repository and its firmware artifacts combine the BoarO application and
-Foundation snapshot with the pinned `fm1-base` platform and its recursive
-board-support code.
-Review the complete upstream licensing files at the pinned revision before
-redistributing a source tree or firmware package.
+BoarO project-owned source is available under the Mozilla Public License
+Version 2.0; the complete text is in the repository `LICENSE` file. This
+document identifies the separate upstream and third-party components included
+in the source tree or selected by the build. Review the complete upstream
+license files at the pinned revisions before redistributing a source tree or
+firmware package.
 
 This document is a project guide, not legal advice.
 
-## Our Foundation application
+## Project-owned application and framework
 
-The files under `foundation/` identify themselves as **MPL-2.0**. Preserve
-their SPDX headers and make corresponding modified source files available
-under the MPL-2.0 when distributing a modified version.
+The BoarO application, reusable framework files, Foundation snapshot, tools,
+and project documentation identify their applicable license in their SPDX
+headers or repository `LICENSE`. Preserve those notices and make corresponding
+modified source files available under the MPL-2.0 when distributing a modified
+version.
 
 ## `fm1-base`
 
