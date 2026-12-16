@@ -517,6 +517,9 @@ jobs:
           grep -Fq 'bassballs_process' boaro/app.c
           grep -Fq 'BASS BALLS' boaro/app.c
           grep -Fq 'sample = bassballs_process(sample)' boaro/app.c
+          grep -Fq 'fm_fx_shell_set_enabled' boaro/app.c
+          grep -Fq 'expect fx_enabled 1' boaro/tests/basic.txt
+          grep -Fq 'expect fx_enabled 0' boaro/tests/basic.txt
           grep -Fq 'fx_page' boaro/app.c
           grep -Fq 'voice.filter_state[3]' boaro/app.c
           grep -Fq 'sample = germanium_od_process(sample)' boaro/app.c

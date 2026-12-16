@@ -308,6 +308,9 @@ static int32_t germanium_od_process(int32_t sample)
     uint32_t drive_q8 = 256u + ((uint32_t)gain * 768u) / 127u;
     int32_t driven = filter_q16_multiply(sample, drive_q8 * 256u);
 
+    if (!voice.fx.effects[0].enabled)
+        return sample;
+
     return driven >= 0
         ? germanium_od_soft_clip(driven, positive_limit)
         : germanium_od_soft_clip(driven, negative_limit);
@@ -344,6 +347,15 @@ static int32_t bassballs_process(int32_t sample)
     uint32_t frequency_b;
     int32_t filtered_a;
     int32_t filtered_b;
+
+    if (!voice.fx.effects[1].enabled) {
+        voice.bassballs_envelope = 0u;
+        voice.bassballs_low[0] = 0;
+        voice.bassballs_low[1] = 0;
+        voice.bassballs_band[0] = 0;
+        voice.bassballs_band[1] = 0;
+        return sample;
+    }
 
     if (level > 65535u)
         level = 65535u;
@@ -1560,6 +1572,10 @@ static void drain_encoders(void)
         return;
     }
     if (voice.fx.active) {
+        int32_t select_delta = accelerated_encoder_delta(
+            EN_SELECT, plat_enc(EN_SELECT));
+        if (select_delta)
+            fm_fx_shell_set_enabled(&voice.fx, select_delta > 0);
         for (uint32_t role = EN_K1; role <= EN_K4; ++role) {
             int32_t delta = accelerated_encoder_delta(role,
                                                        plat_enc((int)role));
@@ -2184,7 +2200,10 @@ static void draw_fx_page(void)
     cv_text(176, 20, &FONT_XS, "PLAY EXIT", C_GRAY);
     if (effect)
         cv_text(18, 52, &FONT_M, effect->name, C_WHITE);
-    cv_text(18, 80, &FONT_XS, "SEL CYCLES EFFECT", C_GRAY);
+    cv_text(176, 56, &FONT_XS,
+            fm_fx_shell_enabled(&voice.fx) ? "ON" : "OFF",
+            fm_fx_shell_enabled(&voice.fx) ? C_HI : C_DIM);
+    cv_text(18, 80, &FONT_XS, "SELECT ON/OFF  SEL CYCLES", C_GRAY);
 
     for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
          ++parameter) {
@@ -3246,6 +3265,8 @@ int app_expect(const char *what, int *got)
         *got = voice.fx.active;
     else if (same_text(what, "fx_selected"))
         *got = voice.fx.active ? (int)voice.fx.selected : -1;
+    else if (same_text(what, "fx_enabled"))
+        *got = fm_fx_shell_enabled(&voice.fx);
     else if (what[0] == 'f' && what[1] == 'x' && what[2] == '_'
              && what[3] == 'p' && what[4] == 'a' && what[5] == 'r'
              && what[6] == 'a' && what[7] == 'm' && what[8] >= '0'
