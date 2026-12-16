@@ -89,6 +89,7 @@ typedef struct {
     uint16_t settings_save_delay;
     uint8_t settings_save_pending;
     uint8_t settings_dirty;
+    uint32_t arp_last_ms;
     uint32_t led_buttons;
     uint32_t led_keys;
     uint16_t edit_hold_frames;
@@ -1560,6 +1561,7 @@ void app_init(void)
                 BOARO_DEFAULT_CLOCK_RATE, BOARO_DEFAULT_ARP_TYPE, arp_output);
     voice.midi_channel = BOARO_DEFAULT_MIDI_CHANNEL;
     voice.note = -1;
+    voice.arp_last_ms = plat_ms();
     voice.envelope_stage = BOARO_ENV_IDLE;
     voice.mode = BOARO_VARIABLE;
     fm_fx_shell_init(&voice.fx);
@@ -3038,6 +3040,9 @@ void app_ui_init(void)
 }
 void app_frame(void)
 {
+    uint32_t now_ms;
+    uint32_t elapsed_ms;
+
     if (!voice.boot_sampled) {
         voice.developer_ui = (plat_buttons() & (1u << B_EDIT)) ? 1u : 0u;
         voice.boot_sampled = 1u;
@@ -3046,7 +3051,10 @@ void app_frame(void)
     drain_touch();
     drain_buttons();
     drain_encoders();
-    fm_arp_tick(&voice.arp);
+    now_ms = plat_ms();
+    elapsed_ms = now_ms - voice.arp_last_ms;
+    voice.arp_last_ms = now_ms;
+    fm_arp_tick_elapsed_ms(&voice.arp, elapsed_ms);
     update_pong();
     drain_deferred_settings_save();
     boaro_update_lights();
