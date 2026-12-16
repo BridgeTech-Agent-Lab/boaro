@@ -167,10 +167,8 @@ static const FmControlDescriptor germanium_od_parameters[] = {
 };
 
 static const FmControlDescriptor bassballs_parameters[] = {
-    {403u, "SENS", "sensitivity", 0, 127, 32, FM_CONTROL_EDITABLE},
-    {404u, "RESP", "response", 0, 127, 64, FM_CONTROL_EDITABLE},
-    {405u, "SPACE", "filter spacing", 0, 127, 64, FM_CONTROL_EDITABLE},
-    {406u, "FUZZ", "distortion", 0, 127, 0, FM_CONTROL_EDITABLE}
+    {403u, "RESPONSE", "sweep range", 0, 127, 64, FM_CONTROL_EDITABLE},
+    {406u, "DIST", "distortion", 0, 1, 0, FM_CONTROL_EDITABLE}
 };
 
 static const FmFxDescriptor boaro_fx_descriptors[] = {
@@ -326,20 +324,23 @@ static int32_t bassballs_filter(int32_t sample, int32_t *low,
     high = sample - *low
         - filter_q16_multiply(*band, damping_q16);
     *band += filter_q16_multiply(high, frequency_q16);
+    *low = boaro_clamp(*low, -BOARO_OUTPUT_INTERMEDIATE_MAX,
+                       BOARO_OUTPUT_INTERMEDIATE_MAX);
+    *band = boaro_clamp(*band, -BOARO_OUTPUT_INTERMEDIATE_MAX,
+                        BOARO_OUTPUT_INTERMEDIATE_MAX);
     return *band;
 }
 
 /* Bass Balls-inspired twin dynamic filter. This is a compact behavioral
- * model: a sensitivity-controlled envelope drives two narrow, offset filters,
- * with optional harmonic enrichment before the pair. It intentionally models
- * the musical behavior rather than copying the analog circuit component by
- * component. */
+ * model: one response control sets the range of an input-envelope sweep that
+ * drives two narrow, fixed-offset filters in the same direction. The binary
+ * distortion control adds harmonic enrichment before the pair. It intentionally
+ * models the musical behavior rather than copying the analog circuit component
+ * by component. */
 static int32_t bassballs_process(int32_t sample)
 {
-    uint32_t sensitivity = (uint32_t)voice.fx.effects[1].values[0];
-    uint32_t response = (uint32_t)voice.fx.effects[1].values[1];
-    uint32_t spacing = (uint32_t)voice.fx.effects[1].values[2];
-    uint32_t fuzz = (uint32_t)voice.fx.effects[1].values[3];
+    uint32_t response = (uint32_t)voice.fx.effects[1].values[0];
+    uint32_t distortion = (uint32_t)voice.fx.effects[1].values[1];
     uint32_t level = boaro_abs_sample(sample) >> 3;
     uint32_t target;
     uint32_t sweep;
@@ -359,7 +360,7 @@ static int32_t bassballs_process(int32_t sample)
 
     if (level > 65535u)
         level = 65535u;
-    target = (level * sensitivity) / 127u;
+    target = level;
     if (target > voice.bassballs_envelope) {
         uint32_t difference = target - voice.bassballs_envelope;
         uint32_t step = difference >> 6;
@@ -370,25 +371,23 @@ static int32_t bassballs_process(int32_t sample)
         voice.bassballs_envelope -= step ? step : 1u;
     }
 
-    if (fuzz) {
-        uint32_t drive_q8 = 256u + (fuzz * 768u) / 127u;
-        int32_t driven = filter_q16_multiply(sample, drive_q8 * 256u);
-        int32_t limit = 50000 - (int32_t)((fuzz * 30000u) / 127u);
-        sample = germanium_od_soft_clip(driven, limit);
+    if (distortion) {
+        int32_t driven = filter_q16_multiply(sample, 768u * 256u);
+        sample = germanium_od_soft_clip(driven, 26000);
     }
 
     sweep = (voice.bassballs_envelope * response) / 127u;
-    frequency_a = 5000u + (sweep * 30000u) / 65535u;
-    frequency_b = frequency_a + 2500u + (spacing * 18000u) / 127u;
+    frequency_a = 3500u + (sweep * 30000u) / 65535u;
+    frequency_b = frequency_a + 9500u;
     if (frequency_b > 60000u)
         frequency_b = 60000u;
     filtered_a = bassballs_filter(sample, &voice.bassballs_low[0],
                                    &voice.bassballs_band[0], frequency_a,
-                                   18000u);
+                                   9000u);
     filtered_b = bassballs_filter(sample, &voice.bassballs_low[1],
                                    &voice.bassballs_band[1], frequency_b,
-                                   18000u);
-    return (sample >> 2) + ((filtered_a + filtered_b) * 3) / 8;
+                                   9000u);
+    return (sample >> 3) + (filtered_a + filtered_b) / 2;
 }
 
 static int32_t b_interval_q16(void)
@@ -2226,7 +2225,7 @@ static void draw_fx_page(void)
     }
     cv_text(18, 211, &FONT_XS,
             effect && effect->id == 401u
-                ? "K1 SENS K2 RESP K3 SPACE K4 FUZZ"
+                ? "K1 RESPONSE K2 DIST"
                 : "K1-K3 GAIN / BIAS / VOLTS", C_GRAY);
     cv_blit(0, 0);
 }
