@@ -4,34 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Install BoarO, a new sound and performance experience for the M-VAVE FM-1.">
-  <title>Install BoarO ${version} for FM-1</title>
+  <title>Install BoarO v${version} for FM-1</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/boaro.css">
 </head>
-<body>
+<body class="boaro-page">
   <header class="site-header">
-    <nav aria-label="Primary navigation">
-        <a href="./">BoarO ${version}</a>
+    <nav class="boaro-nav" aria-label="Primary navigation">
+      <a class="boaro-brand" href="../downloads.html">BoarO v${version}</a>
       <a href="#install">Install</a>
       <a href="#boaro">About BoarO</a>
-      <a href="./docs/boaro-manual.html">User manual</a>
+      <a href="boaro-manual.html">User manual</a>
+      <a href="../downloads.html">Downloads</a>
       <a href="#credits">Credits</a>
     </nav>
   </header>
 
   <main id="content">
     <header class="page-header">
-      <p>M-VAVE FM-1</p>
-      <h1>Give your FM-1 a new voice.</h1>
-      <p>
-      BoarO ${version} is a low-register instrument for the FM-1: two oscillators,
-        deep bass, glide, presets, and a resonant filter in a purpose-built
-        retro interface.
-      </p>
+      <div class="page-header-copy">
+        <p>M-VAVE FM-1</p>
+        <h1>Give your FM-1 a new voice.</h1>
+        <p>
+          BoarO is a low-register instrument for the FM-1: two oscillators,
+          deep bass, glide, presets, and a resonant filter in a purpose-built
+          retro interface.
+        </p>
+        <p><strong>BoarO v${version} is available for installation.</strong></p>
+      </div>
+      <img class="boaro-page-image" src="../assets/images/boaro-splash-master.png" alt="BoarO firmware splash screen" />
     </header>
 
     <section id="install" aria-labelledby="install-heading">
       <h2 id="install-heading">Install BoarO</h2>
       <p>
-        The installation takes place in your browser. You do not need to install a separate utility.
+        The installation takes place in your browser. You do not need to
+        install a separate utility or understand firmware files.
       </p>
       <ol>
         <li>Use Chrome or Edge on a computer and connect your FM-1 with a USB data cable.</li>
@@ -73,6 +81,7 @@
         <li>Two oscillators with adjustable mix and tuning</li>
         <li>Glide, attack, sustain, decay, and filter contour controls</li>
         <li>A resonant low-pass filter with a global Big Filter control</li>
+        <li>Three graphical Product UI screens</li>
         <li>USB MIDI channel selection and low-register note protection</li>
         <li>Live waveform, envelope, and filter displays</li>
       </ul>
@@ -123,7 +132,7 @@
       <p>
         <a href="https://github.com/BridgeTech-Agent-Lab/boaro/releases/download/boaro-v${version}/boaro-${version}.fwsc">Download boaro-${version}.fwsc</a>
         ·
-        <a href="https://github.com/BridgeTech-Agent-Lab/boaro/releases/tag/boaro-v${version}">View BoarO ${version} release notes</a>
+        <a href="https://github.com/BridgeTech-Agent-Lab/boaro/releases/tag/boaro-v${version}">View BoarO v${version} release notes</a>
       </p>
     </section>
 
@@ -136,7 +145,7 @@
         the FM-1.
       </p>
       <p>
-        The <a href="./docs/boaro-manual.html">BoarO user manual</a> explains
+        The <a href="boaro-manual.html">BoarO user manual</a> explains
         the controls and features after installation.
       </p>
     </section>
@@ -155,7 +164,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>BoarO ${version} · Haze Anderson</p>
+    <p>BoarO v${version} · Haze Anderson</p>
   </footer>
 
   <script type="module" src="./web/boaro-installer.js"></script>

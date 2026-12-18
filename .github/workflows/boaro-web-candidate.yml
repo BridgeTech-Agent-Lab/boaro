@@ -10,6 +10,10 @@ on:
         description: "BoarO release tag whose firmware package should be deployed"
         required: true
         default: boaro-v1.1.0
+      template_ref:
+        description: "Branch or ref containing the website templates"
+        required: true
+        default: main
 
 permissions:
   contents: write
@@ -30,7 +34,7 @@ jobs:
       - name: Check out release source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
+          ref: ${{ github.event.release.tag_name || inputs.template_ref }}
 
       - name: Download and verify release firmware
         shell: bash
@@ -91,15 +95,17 @@ jobs:
 
           version = os.environ["RELEASE_TAG"].removeprefix("boaro-v").split("-", 1)[0]
           parts = (version.split(".") + ["0", "0"])[:3]
+          splash_version = ".".join(version.split(".")[:2])
           identity = "FM-1_7265" + "".join(f"{int(part):02d}" for part in parts)
           template = Path("web/boaro-installer.js").read_text()
+          rendered = template.replace("${version}", version).replace("${splash_version}", splash_version)
           rendered, count = re.subn(
               r'const EXPECTED_PRODUCT = "[^"]+";',
               f'const EXPECTED_PRODUCT = "{identity}";',
-              template,
+              rendered,
           )
-          if count != 1 or "${package_identity}" in rendered:
-              raise SystemExit("could not render EXPECTED_PRODUCT")
+          if count != 1 or "${package_identity}" in rendered or "${version}" in rendered or "${splash_version}" in rendered:
+              raise SystemExit("could not render installer metadata")
           Path("site/web/boaro-installer.js").write_text(rendered)
           with open(os.environ["GITHUB_ENV"], "a") as env:
               env.write(f"PACKAGE_IDENTITY={identity}\n")
@@ -133,8 +139,11 @@ jobs:
           grep -Fq 'const PACKAGE_URL = "./downloads/boaro-usb.fwsc";' site/web/boaro-installer.js
           grep -Fq "const EXPECTED_PRODUCT = \"$PACKAGE_IDENTITY\";" site/web/boaro-installer.js
           grep -Fq "boaro-v${RELEASE_TAG#boaro-v}/boaro-${RELEASE_TAG#boaro-v}.fwsc" site/install.html
-          grep -Fq "BoarO ${RELEASE_TAG#boaro-v}" site/install.html
+          grep -Fq "BoarO v${RELEASE_TAG#boaro-v}" site/install.html
+          grep -Fq "BoarO v${RELEASE_TAG#boaro-v} package" site/web/boaro-installer.js
           ! grep -Fq '${version}' site/install.html
+          ! grep -Fq '${version}' site/web/boaro-installer.js
+          ! grep -Fq '${splash_version}' site/web/boaro-installer.js
           (cd site && sha256sum -c SHA256SUMS)
 
       - name: Create stable website release archive
