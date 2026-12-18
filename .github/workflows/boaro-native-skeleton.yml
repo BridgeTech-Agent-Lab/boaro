@@ -104,7 +104,7 @@ jobs:
           PY
           grep -Fq 'const PACKAGE_URL = "./downloads/boaro-usb.fwsc";' web/boaro-installer.js
           grep -Fq 'data-package-url="./downloads/boaro-usb.fwsc"' install.html
-          grep -Fq 'const EXPECTED_PRODUCT = "FM-1_7265010100";' web/boaro-installer.js
+          grep -Fq 'const EXPECTED_PRODUCT = "${package_identity}";' web/boaro-installer.js
           grep -Fq 'boaro-v${version}/boaro-${version}.fwsc' install.html
           grep -Fq 'BoarO ${version}' install.html
           ! grep -Fq 'boaro-v1.1.0/boaro-usb.fwsc' install.html
