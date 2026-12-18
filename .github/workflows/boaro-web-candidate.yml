@@ -140,7 +140,7 @@ jobs:
           grep -Fq "const EXPECTED_PRODUCT = \"$PACKAGE_IDENTITY\";" site/web/boaro-installer.js
           grep -Fq "boaro-v${RELEASE_TAG#boaro-v}/boaro-${RELEASE_TAG#boaro-v}.fwsc" site/install.html
           grep -Fq "BoarO v${RELEASE_TAG#boaro-v}" site/install.html
-          grep -Fq "BoarO v${RELEASE_TAG#boaro-v} package" site/web/boaro-installer.js
+          grep -Fq "const RELEASE_VERSION = \"${RELEASE_TAG#boaro-v}\";" site/web/boaro-installer.js
           ! grep -Fq '${version}' site/install.html
           ! grep -Fq '${version}' site/web/boaro-installer.js
           ! grep -Fq '${splash_version}' site/web/boaro-installer.js
