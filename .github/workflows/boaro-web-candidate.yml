@@ -72,7 +72,6 @@ jobs:
           mkdir -p site/web/vendor/fm1-base
           python3 - <<'PY'
           import os
-          import re
           from pathlib import Path
 
           tag = os.environ["RELEASE_TAG"]
@@ -87,6 +86,7 @@ jobs:
           PY
           python3 - <<'PY'
           import os
+          import re
           from pathlib import Path
 
           version = os.environ["RELEASE_TAG"].removeprefix("boaro-v").split("-", 1)[0]
