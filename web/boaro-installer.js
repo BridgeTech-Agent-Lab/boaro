@@ -10,7 +10,7 @@ import {
 const PACKAGE_URL = "./downloads/boaro-usb.fwsc";
 const EXPECTED_PRODUCT = "${package_identity}";
 const RELEASE_VERSION = "${version}";
-const SPLASH_VERSION = "${splash_version}";
+const SPLASH_VERSION = "${version}";
 const EXPECTED_PACKAGE_BYTES = null;
 const EXPECTED_PACKAGE_SHA256 = null;
 

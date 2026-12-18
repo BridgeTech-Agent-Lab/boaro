@@ -106,7 +106,7 @@ jobs:
           grep -Fq 'data-package-url="./downloads/boaro-usb.fwsc"' install.html
           grep -Fq 'const EXPECTED_PRODUCT = "${package_identity}";' web/boaro-installer.js
           grep -Fq 'boaro-v${version}/boaro-${version}.fwsc' install.html
-          grep -Fq 'BoarO ${version}' install.html
+          grep -Fq 'BoarO v${version}' install.html
           ! grep -Fq 'boaro-v1.1.0/boaro-usb.fwsc' install.html
           grep -Fq 'BridgeTech-Agent-Lab/boaro' install.html
           ! grep -Fq 'BridgeTech-Agent-Lab/fm1-firmware' install.html

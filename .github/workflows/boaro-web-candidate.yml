@@ -95,16 +95,15 @@ jobs:
 
           version = os.environ["RELEASE_TAG"].removeprefix("boaro-v").split("-", 1)[0]
           parts = (version.split(".") + ["0", "0"])[:3]
-          splash_version = ".".join(version.split(".")[:2])
           identity = "FM-1_7265" + "".join(f"{int(part):02d}" for part in parts)
           template = Path("web/boaro-installer.js").read_text()
-          rendered = template.replace("${version}", version).replace("${splash_version}", splash_version)
+          rendered = template.replace("${version}", version)
           rendered, count = re.subn(
               r'const EXPECTED_PRODUCT = "[^"]+";',
               f'const EXPECTED_PRODUCT = "{identity}";',
               rendered,
           )
-          if count != 1 or "${package_identity}" in rendered or "${version}" in rendered or "${splash_version}" in rendered:
+          if count != 1 or "${package_identity}" in rendered or "${version}" in rendered:
               raise SystemExit("could not render installer metadata")
           Path("site/web/boaro-installer.js").write_text(rendered)
           with open(os.environ["GITHUB_ENV"], "a") as env:
@@ -143,7 +142,6 @@ jobs:
           grep -Fq "const RELEASE_VERSION = \"${RELEASE_TAG#boaro-v}\";" site/web/boaro-installer.js
           ! grep -Fq '${version}' site/install.html
           ! grep -Fq '${version}' site/web/boaro-installer.js
-          ! grep -Fq '${splash_version}' site/web/boaro-installer.js
           (cd site && sha256sum -c SHA256SUMS)
 
       - name: Create stable website release archive

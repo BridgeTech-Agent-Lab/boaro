@@ -4,6 +4,6 @@
 /* Canonical release version. Release tooling should validate tags against it. */
 #define BOARO_VERSION "1.1.0"
 
-/* Compact form used on the 240x240 splash screen. */
-#define BOARO_VERSION_DISPLAY "1.1"
+/* The splash and developer identity use the full canonical release version. */
+#define BOARO_VERSION_DISPLAY BOARO_VERSION
 #define BOARO_VERSION_LABEL "VERSION: " BOARO_VERSION_DISPLAY

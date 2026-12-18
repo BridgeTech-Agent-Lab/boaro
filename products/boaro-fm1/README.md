@@ -28,13 +28,13 @@ its Bouncy Bass-derived starting state without changing the global Big Filter;
 `SAVE` remains the independent Decay toggle.
 
 The canonical release version is defined in `version.h` as `1.1.0`; the splash
-renders the compact display form `VERSION: 1.0` in the lower-right position
+renders the full display form `VERSION: 1.1.0` in the lower-right position
 shown by `docs/ui/boaro/boaro-splash-version-position.png`.
 BoarO's community identity namespace is `FM-1_7265`: development packages
 report `FM-1_726500`, and release packages append the three two-digit version
 components. This release reports `FM-1_7265010100`; the earlier v1.0.2 package
 retains its original `FM-1_1200` identity.
-The Developer UI identifies a build as `BOARO 1.0 g<short-commit>`. CI
+The Developer UI identifies a build as `BOARO 1.1.0 g<short-commit>`. CI
 generates that commit identity; standalone local builds use `local`.
 During normal operation, holding `EDIT` for approximately 1.5 seconds opens a
 preliminary credits and notices page. `OCT-` or `OCT+` returns to Product
