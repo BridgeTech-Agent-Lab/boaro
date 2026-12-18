@@ -181,7 +181,7 @@ jobs:
           cat "$RUNNER_TEMP/boaro_build_id.h"
           cat "$RUNNER_TEMP/boaro_identity.h"
 
-      - name: Test synced Foundation FX and ARP services
+      - name: Test synced Foundation framework services
         working-directory: project
         shell: bash
         run: |
@@ -192,6 +192,12 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -I. \
             framework/arp_test.c -o /tmp/boaro-arp-test
           /tmp/boaro-arp-test
+          cc -std=c99 -Wall -Wextra -Werror -I. \
+            framework/led_test.c -o /tmp/boaro-led-test
+          /tmp/boaro-led-test
+          cc -std=c99 -Wall -Wextra -Werror -I. \
+            framework/midi_test.c -o /tmp/boaro-midi-test
+          /tmp/boaro-midi-test
 
       - name: Overlay the BoarO product skeleton
         shell: bash
@@ -213,6 +219,7 @@ jobs:
           cp project/framework/midi.h fm1-base/boaro/framework/midi.h
           cp project/framework/arp.h fm1-base/boaro/framework/arp.h
           cp project/framework/fx.h fm1-base/boaro/framework/fx.h
+          cp project/framework/led.h fm1-base/boaro/framework/led.h
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -513,6 +520,7 @@ jobs:
           test -s boaro/framework/midi.h
           test -s boaro/framework/arp.h
           test -s boaro/framework/fx.h
+          test -s boaro/framework/led.h
           grep -Fq 'germanium_od_process' boaro/app.c
           grep -Fq 'Gain increases the drive' boaro/app.c
           grep -Fq 'GERM OD' boaro/app.c

@@ -1242,23 +1242,30 @@ static void drain_buttons(void)
         return;
     }
 
-    if (voice.fx.active) {
-        if (pressed & play_mask) {
-            fm_fx_shell_exit(&voice.fx);
-            voice.play_hold_frames = 0;
-            voice.play_hold_triggered = 0;
-        }
-        if (pressed & (1u << B_SEL))
-            fm_fx_shell_cycle(&voice.fx);
-        voice.buttons = buttons;
-        return;
-    }
-
+    /* ARP remains a performance control on every short-press page, including
+     * MIDI management and FX. Long-press/modal pages return above it. */
     if (!voice.developer_ui && (pressed & (1u << B_ARP))) {
         if (voice.arp.active)
             boaro_arp_stop();
         else
             boaro_arp_start();
+        voice.buttons = buttons;
+        return;
+    }
+
+    if (voice.fx.active) {
+        if (pressed & play_mask) {
+            fm_fx_shell_exit(&voice.fx);
+            voice.play_hold_frames = 0;
+            voice.play_hold_triggered = 0;
+        } else if (pressed & glo_mask) {
+            fm_fx_shell_exit(&voice.fx);
+            voice.midi_page = 1;
+            voice.product_screen = 0;
+        }
+        if (!(pressed & (play_mask | glo_mask))
+            && (pressed & (1u << B_SEL)))
+            fm_fx_shell_cycle(&voice.fx);
         voice.buttons = buttons;
         return;
     }
@@ -1329,6 +1336,10 @@ static void drain_buttons(void)
             voice.play_hold_triggered = 0;
             voice.glo_hold_frames = 0;
             voice.glo_hold_triggered = 1u;
+        } else if (pressed & fx_mask) {
+            voice.midi_page = 0;
+            voice.product_screen = 0;
+            fm_fx_shell_enter(&voice.fx);
         }
         voice.buttons = buttons;
         return;
@@ -1424,11 +1435,15 @@ static void boaro_update_lights(void)
         bright_buttons |= 1u << B_FX;
         bright_buttons |= 1u << B_SEL;
         bright_buttons |= 1u << B_PLAY;
+        if (voice.arp.active)
+            bright_buttons |= 1u << B_ARP;
     } else if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
         /* Match Pong's visible exit cue: the PLAY control is both promoted
          * in the button layer and driven by the dedicated red LED. */
         bright_buttons |= 1u << B_PLAY;
+        if (voice.arp.active)
+            bright_buttons |= 1u << B_ARP;
     } else if (voice.credits_page) {
         bright_buttons |= 1u << B_EDIT;
         bright_buttons |= 1u << B_PLAY;
@@ -1446,6 +1461,9 @@ static void boaro_update_lights(void)
         if (voice.arp.active)
             bright_buttons |= 1u << B_ARP;
     }
+
+    if (voice.fx.active || voice.midi_page || voice.credits_page)
+        bright_buttons &= ~(1u << B_HOME);
 
     if (!voice.developer_ui)
         bright_buttons |= 1u << (voice.performance_octave ? B_OCTUP : B_OCTDN);
@@ -3267,6 +3285,8 @@ int app_expect(const char *what, int *got)
         *got = voice.fx.active;
     else if (same_text(what, "fx_sel_led"))
         *got = (voice.led_buttons & (1u << B_SEL)) ? 1 : 0;
+    else if (same_text(what, "arp_led"))
+        *got = (voice.led_buttons & (1u << B_ARP)) ? 1 : 0;
     else if (same_text(what, "fx_selected"))
         *got = voice.fx.active ? (int)voice.fx.selected : -1;
     else if (same_text(what, "fx_enabled"))
