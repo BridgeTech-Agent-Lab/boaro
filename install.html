@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Install BoarO, a new sound and performance experience for the M-VAVE FM-1.">
-  <title>Install BoarO for FM-1</title>
+  <title>Install BoarO ${version} for FM-1</title>
 </head>
 <body>
   <header class="site-header">
     <nav aria-label="Primary navigation">
-      <a href="./">BoarO</a>
+        <a href="./">BoarO ${version}</a>
       <a href="#install">Install</a>
       <a href="#boaro">About BoarO</a>
       <a href="./docs/boaro-manual.html">User manual</a>
@@ -22,18 +22,16 @@
       <p>M-VAVE FM-1</p>
       <h1>Give your FM-1 a new voice.</h1>
       <p>
-        BoarO is a low-register instrument for the FM-1: two oscillators,
+      BoarO ${version} is a low-register instrument for the FM-1: two oscillators,
         deep bass, glide, presets, and a resonant filter in a purpose-built
         retro interface.
       </p>
-      <p><strong>BoarO v1.1.0 will be available here after its tagged release build.</strong></p>
     </header>
 
     <section id="install" aria-labelledby="install-heading">
       <h2 id="install-heading">Install BoarO</h2>
       <p>
-        The installation takes place in your browser. You do not need to
-        install a separate utility or understand firmware files.
+        The installation takes place in your browser. You do not need to install a separate utility.
       </p>
       <ol>
         <li>Use Chrome or Edge on a computer and connect your FM-1 with a USB data cable.</li>
@@ -57,7 +55,7 @@
         <pre id="boaro-log" aria-live="polite"></pre>
         <p>
           If the automatic package cannot be loaded, download
-          <a href="https://github.com/BridgeTech-Agent-Lab/boaro/releases/download/boaro-v1.1.0/boaro-usb.fwsc">boaro-usb.fwsc</a>
+          <a href="https://github.com/BridgeTech-Agent-Lab/boaro/releases/download/boaro-v${version}/boaro-usb.fwsc">boaro-usb.fwsc</a>
           and select it here:
           <input id="boaro-package-file" type="file" accept=".fwsc,application/octet-stream">
         </p>
@@ -75,7 +73,6 @@
         <li>Two oscillators with adjustable mix and tuning</li>
         <li>Glide, attack, sustain, decay, and filter contour controls</li>
         <li>A resonant low-pass filter with a global Big Filter control</li>
-        <li>Three graphical Product UI screens</li>
         <li>USB MIDI channel selection and low-register note protection</li>
         <li>Live waveform, envelope, and filter displays</li>
       </ul>
@@ -124,9 +121,9 @@
         file in the installer above.
       </p>
       <p>
-        <a href="https://github.com/BridgeTech-Agent-Lab/boaro/releases/download/boaro-v1.1.0/boaro-usb.fwsc">Download boaro-usb.fwsc</a>
+        <a href="https://github.com/BridgeTech-Agent-Lab/boaro/releases/download/boaro-v${version}/boaro-usb.fwsc">Download boaro-usb.fwsc</a>
         ·
-        <a href="https://github.com/BridgeTech-Agent-Lab/boaro/releases/tag/boaro-v1.1.0">View BoarO v1.1.0 release notes</a>
+        <a href="https://github.com/BridgeTech-Agent-Lab/boaro/releases/tag/boaro-v${version}">View BoarO ${version} release notes</a>
       </p>
     </section>
 
@@ -158,7 +155,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>BoarO v1.1.0 · Haze Anderson</p>
+    <p>BoarO ${version} · Haze Anderson</p>
   </footer>
 
   <script type="module" src="./web/boaro-installer.js"></script>

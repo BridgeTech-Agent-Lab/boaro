@@ -59,7 +59,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p site/web/vendor/fm1-base
-          cp install.html site/install.html
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"]
+          version = tag.removeprefix("boaro-v")
+          if not version or version == tag:
+              raise SystemExit(f"unexpected release tag: {tag}")
+          template = Path("install.html").read_text()
+          rendered = template.replace("${version}", version)
+          if "${version}" in rendered:
+              raise SystemExit("unresolved ${version} placeholder")
+          Path("site/install.html").write_text(rendered)
+          PY
           cp web/boaro-installer.js site/web/boaro-installer.js
           cp web/vendor/fm1-base/fm1ota.js site/web/vendor/fm1-base/fm1ota.js
           cp web/vendor/fm1-base/fm1pkg.js site/web/vendor/fm1-base/fm1pkg.js
@@ -89,7 +102,9 @@ jobs:
           grep -Fq 'data-package-url="./downloads/boaro-usb.fwsc"' site/install.html
           grep -Fq 'const PACKAGE_URL = "./downloads/boaro-usb.fwsc";' site/web/boaro-installer.js
           grep -Fq 'const EXPECTED_PRODUCT = "FM-1_7265010100";' site/web/boaro-installer.js
-          grep -Fq "boaro-v1.1.0/boaro-usb.fwsc" site/install.html
+          grep -Fq "boaro-v${RELEASE_TAG#boaro-v}/boaro-usb.fwsc" site/install.html
+          grep -Fq "BoarO ${RELEASE_TAG#boaro-v}" site/install.html
+          ! grep -Fq '${version}' site/install.html
           (cd site && sha256sum -c SHA256SUMS)
 
       - name: Create stable website release archive
