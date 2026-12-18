@@ -105,7 +105,7 @@ jobs:
           grep -Fq 'const PACKAGE_URL = "./downloads/boaro-usb.fwsc";' web/boaro-installer.js
           grep -Fq 'data-package-url="./downloads/boaro-usb.fwsc"' install.html
           grep -Fq 'const EXPECTED_PRODUCT = "FM-1_7265010100";' web/boaro-installer.js
-          grep -Fq 'boaro-v${version}/boaro-usb.fwsc' install.html
+          grep -Fq 'boaro-v${version}/boaro-${version}.fwsc' install.html
           grep -Fq 'BoarO ${version}' install.html
           ! grep -Fq 'boaro-v1.1.0/boaro-usb.fwsc' install.html
           grep -Fq 'BridgeTech-Agent-Lab/boaro' install.html
@@ -847,16 +847,21 @@ jobs:
           mkdir -p "$candidate"
           package_source=(boaro/build/*.fwsc)
           test "${#package_source[@]}" -eq 1
-          cp "${package_source[0]}" "$candidate/boaro-usb.fwsc"
-          (cd "$candidate" && sha256sum boaro-usb.fwsc > SHA256SUMS)
-          CANDIDATE_DIR="$candidate" python3 - <<'PY'
+          if [[ "$BOARO_RELEASE_VERSION" == "DEV" ]]; then
+            package_name="boaro-usb.fwsc"
+          else
+            package_name="boaro-${BOARO_RELEASE_VERSION}.fwsc"
+          fi
+          cp "${package_source[0]}" "$candidate/$package_name"
+          (cd "$candidate" && sha256sum "$package_name" > SHA256SUMS)
+          CANDIDATE_DIR="$candidate" CANDIDATE_PACKAGE_NAME="$package_name" python3 - <<'PY'
           import hashlib
           import json
           import os
           from pathlib import Path
 
           candidate = Path(os.environ["CANDIDATE_DIR"])
-          package = candidate / "boaro-usb.fwsc"
+          package = candidate / os.environ["CANDIDATE_PACKAGE_NAME"]
           manifest = json.loads(Path("boaro/build/firmware.json").read_text())
           package_hash = hashlib.sha256(package.read_bytes()).hexdigest()
           raw = package.read_bytes()
@@ -892,7 +897,7 @@ jobs:
           - Product: `BoarO`
           - Foundation: `charlesvestal/fm1-base`
           - Foundation revision: `{os.environ['FM1_BASE_REF']}`
-          - Package: `boaro-usb.fwsc`
+          - Package: `{package.name}`
           - Manifest ID/name: `{manifest['id']}` / `{manifest['name']}`
           - License: `{manifest['license']}`
           - Package identity: `{product}`
@@ -910,7 +915,7 @@ jobs:
           """
           )
           entries = sorted(path.name for path in candidate.iterdir())
-          assert entries == ["README.md", "SHA256SUMS", "boaro-usb.fwsc"], entries
+          assert entries == ["README.md", "SHA256SUMS", package.name], entries
           assert not any(path.is_dir() for path in candidate.iterdir())
           print(f"handoff_candidate {candidate}")
           print(f"package_identity {product}")
