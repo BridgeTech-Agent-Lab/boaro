@@ -36,6 +36,7 @@ jobs:
     timeout-minutes: 60
     env:
       FM1_BASE_REF: 4860f8cd8ae671a8f69cccf279fbc1c2dc475680
+      FOUNDATION_SNAPSHOT_REF: 7934c95d48c93f02584511b73d013eef8cb67407
       BOARO_ID_PREFIX: FM-1_7265
 
     steps:
@@ -212,6 +213,9 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -I. \
             framework/midi_test.c -o /tmp/boaro-midi-test
           /tmp/boaro-midi-test
+          cc -std=c99 -Wall -Wextra -Werror -I. \
+            framework/cc_test.c -o /tmp/boaro-cc-test
+          /tmp/boaro-cc-test
 
       - name: Overlay the BoarO product skeleton
         shell: bash
@@ -234,6 +238,7 @@ jobs:
           cp project/framework/arp.h fm1-base/boaro/framework/arp.h
           cp project/framework/fx.h fm1-base/boaro/framework/fx.h
           cp project/framework/led.h fm1-base/boaro/framework/led.h
+          cp project/framework/cc.h fm1-base/boaro/framework/cc.h
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -535,6 +540,8 @@ jobs:
           test -s boaro/framework/arp.h
           test -s boaro/framework/fx.h
           test -s boaro/framework/led.h
+          test -s boaro/framework/cc.h
+          grep -Fq 'fm_midi_cc_route_value' boaro/framework/cc.h
           grep -Fq 'germanium_od_process' boaro/app.c
           grep -Fq 'Gain increases the drive' boaro/app.c
           grep -Fq 'GERM OD' boaro/app.c
@@ -752,6 +759,7 @@ jobs:
           evidence = Path("native-boaro-skeleton-evidence.txt")
           evidence.write_text(
               f"fm1_base_revision {__import__('os').environ['FM1_BASE_REF']}\n"
+              f"foundation_snapshot_revision {__import__('os').environ['FOUNDATION_SNAPSHOT_REF']}\n"
               f"package_name {package.name}\n"
               f"package_bytes {package.stat().st_size}\n"
               f"package_sha256 {hashlib.sha256(package.read_bytes()).hexdigest()}\n"
