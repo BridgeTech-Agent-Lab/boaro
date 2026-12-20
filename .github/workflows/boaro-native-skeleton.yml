@@ -681,6 +681,8 @@ jobs:
           grep -Fq 'FmPageController pages' boaro/app.c
           grep -Fq 'boaro_select_page' boaro/app.c
           grep -Fq 'B_HOME' boaro/app.c
+          grep -Fq 'fm_standard_render_fx' boaro/app.c
+          grep -Fq 'FmFxRenderModel model' boaro/app.c
           grep -Fq 'bright_buttons |= 1u << B_PLAY' boaro/app.c
           grep -Fq 'expect credits_page 1' boaro/tests/basic.txt
           grep -Fq 'expect play_red 1' boaro/tests/basic.txt

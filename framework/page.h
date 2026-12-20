@@ -101,6 +101,46 @@ static inline uint8_t fm_page_router_entry_button(
     return page ? page->entry_button : 0xFFu;
 }
 
+static inline uint32_t fm_page_router_page_number(
+    const FmPageRouter *router, const FmPageDescriptor *pages, uint32_t count)
+{
+    const FmPageDescriptor *page;
+    uint32_t number = 0u;
+
+    if (!router || !pages || count > FM_PAGE_MAX)
+        return 0u;
+    page = fm_page_find(pages, count, router->active_id);
+    if (!page || !(page->flags & FM_PAGE_SHORT))
+        return 0u;
+    for (uint32_t index = 0; index < count; ++index) {
+        if (!(pages[index].flags & FM_PAGE_SHORT)
+            || pages[index].family != page->family)
+            continue;
+        ++number;
+        if (pages[index].id == page->id)
+            return number;
+    }
+    return 0u;
+}
+
+static inline uint32_t fm_page_router_page_count(
+    const FmPageRouter *router, const FmPageDescriptor *pages, uint32_t count)
+{
+    const FmPageDescriptor *page;
+    uint32_t total = 0u;
+
+    if (!router || !pages || count > FM_PAGE_MAX)
+        return 0u;
+    page = fm_page_find(pages, count, router->active_id);
+    if (!page || !(page->flags & FM_PAGE_SHORT))
+        return 0u;
+    for (uint32_t index = 0; index < count; ++index)
+        if ((pages[index].flags & FM_PAGE_SHORT)
+            && pages[index].family == page->family)
+            ++total;
+    return total;
+}
+
 static inline uint8_t fm_page_router_exit_button(
     const FmPageRouter *router, const FmPageDescriptor *pages, uint32_t count)
 {
@@ -158,6 +198,20 @@ static inline uint8_t fm_page_controller_exit_button(
     uint32_t count)
 {
     return fm_page_router_exit_button(controller, pages, count);
+}
+
+static inline uint32_t fm_page_controller_page_number(
+    const FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count)
+{
+    return fm_page_router_page_number(controller, pages, count);
+}
+
+static inline uint32_t fm_page_controller_page_count(
+    const FmPageController *controller, const FmPageDescriptor *pages,
+    uint32_t count)
+{
+    return fm_page_router_page_count(controller, pages, count);
 }
 
 static inline uint32_t fm_page_controller_performance_buttons(

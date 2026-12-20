@@ -16,7 +16,10 @@ int main(void)
 
     fm_page_controller_init(&controller);
     assert(fm_page_controller_select(&controller, pages, 3u, B_FX) == 2u);
+    assert(fm_page_controller_page_number(&controller, pages, 3u) == 1u);
+    assert(fm_page_controller_page_count(&controller, pages, 3u) == 2u);
     assert(fm_page_controller_select(&controller, pages, 3u, B_FX) == 3u);
+    assert(fm_page_controller_page_number(&controller, pages, 3u) == 2u);
     assert(fm_page_controller_select(&controller, pages, 3u, B_FX) == 2u);
     assert(fm_page_controller_select(&controller, pages, 3u, B_GLO) == 1u);
     assert(fm_page_controller_exit_if_pressed(

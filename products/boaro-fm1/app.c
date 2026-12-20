@@ -5,6 +5,7 @@
 #include "framework/arp.h"
 #include "framework/fx.h"
 #include "framework/page.h"
+#include "framework/render.h"
 #include "touch.h"
 #include "version.h"
 #include "build_id.h"
@@ -2212,6 +2213,83 @@ static void draw_credits_page(void)
     cv_blit(0, 0);
 }
 
+static void boaro_render_begin(void *context)
+{
+    (void)context;
+    cv_begin(240, 240, C_BLACK);
+}
+
+static void boaro_render_text(void *context, int32_t x, int32_t y,
+                              const char *text, FmRenderStyle style)
+{
+    (void)context;
+    switch (style) {
+    case FM_RENDER_TITLE:
+        cv_text(x, y, &FONT_B, text, C_HI);
+        break;
+    case FM_RENDER_HEADING:
+        cv_text(x, y, &FONT_M, text, C_HI);
+        break;
+    case FM_RENDER_VALUE:
+        cv_text(x, y, &FONT_B, text, C_HI);
+        break;
+    case FM_RENDER_SMALL_VALUE:
+        cv_text(x, y, &FONT_XS, text, C_HI);
+        break;
+    case FM_RENDER_UNIT:
+        cv_text(x, y, &FONT_XS, text, C_WHITE);
+        break;
+    case FM_RENDER_DIM:
+        cv_text(x, y, &FONT_XS, text, C_DIM);
+        break;
+    case FM_RENDER_LABEL:
+    case FM_RENDER_HELP:
+    default:
+        cv_text(x, y, &FONT_XS, text, C_GRAY);
+        break;
+    }
+}
+
+static void boaro_render_rect(void *context, int32_t x, int32_t y,
+                              int32_t width, int32_t height,
+                              FmRenderStyle style)
+{
+    int color = style == FM_RENDER_BAR_VALUE ? C_HI
+        : style == FM_RENDER_DIM ? C_BLACK : C_DIM;
+    (void)context;
+    cv_rect(x, y, width, height, color);
+}
+
+static void boaro_render_end(void *context)
+{
+    (void)context;
+    cv_blit(0, 0);
+}
+
+static const FmStandardRenderOps boaro_render_ops = {
+    boaro_render_begin,
+    boaro_render_text,
+    boaro_render_rect,
+    boaro_render_end,
+    0
+};
+
+static void boaro_page_strings(char *number, char *count)
+{
+    uint32_t page_number = fm_page_controller_page_number(
+        &voice.pages, boaro_pages, BOARO_PAGE_COUNT);
+    uint32_t page_count = fm_page_controller_page_count(
+        &voice.pages, boaro_pages, BOARO_PAGE_COUNT);
+
+    if (page_count <= 1u) {
+        number[0] = 0;
+        count[0] = 0;
+        return;
+    }
+    boaro_int_text((int32_t)page_number, number);
+    boaro_int_text((int32_t)page_count, count);
+}
+
 static void draw_midi_page(void)
 {
     char channel[8];
@@ -2253,47 +2331,53 @@ static void draw_midi_page(void)
 static void draw_fx_page(void)
 {
     const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
-    static const int32_t parameter_x[] = {8, 68, 128, 188};
-
-    cv_begin(240, 240, C_BLACK);
-    cv_rect(8, 8, 224, 224, C_DIM);
-    cv_rect(10, 10, 220, 220, C_BLACK);
-    cv_text(18, 18, &FONT_B, "FX", C_HI);
-    cv_text(176, 20, &FONT_XS, "PLAY EXIT", C_GRAY);
-    if (effect)
-        cv_text(18, 52, &FONT_M, effect->name, C_WHITE);
-    cv_text(176, 56, &FONT_XS,
-            fm_fx_shell_enabled(&voice.fx) ? "ON" : "OFF",
-            fm_fx_shell_enabled(&voice.fx) ? C_HI : C_DIM);
-    cv_text(18, 80, &FONT_XS, "SELECT ON/OFF  SEL CYCLES", C_GRAY);
+    char formatted[FM_FX_PARAMETER_COUNT][16];
+    char selected[16];
+    char page_number[16], page_count[16];
+    const char *parameter_values[FM_FX_PARAMETER_COUNT];
+    uint8_t parameter_bars[FM_FX_PARAMETER_COUNT];
 
     for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
          ++parameter) {
-        int32_t x = parameter_x[parameter];
         const FmControlDescriptor *control = effect &&
                 parameter < effect->parameter_count
             ? &effect->parameters[parameter] : 0;
-        int32_t value;
-        int32_t width;
-        char text[16];
+        int32_t value = control ? fm_fx_shell_value(&voice.fx, parameter) : 0;
+        int32_t range = control ? control->maximum - control->minimum : 0;
+        int32_t bar = range > 0
+            ? (value - control->minimum) * 40 / range : 0;
 
-        if (!control)
-            continue;
-        value = fm_fx_shell_value(&voice.fx, parameter);
-        width = control->maximum > control->minimum
-            ? (value - control->minimum) * 40 /
-              (control->maximum - control->minimum) : 0;
-        cv_text(x, 126, &FONT_XS, control->name, C_GRAY);
-        boaro_int_text(value, text);
-        cv_text(x, 143, &FONT_B, text, C_HI);
-        cv_rect(x, 178, 40, 3, C_DIM);
-        cv_rect(x, 178, width, 3, C_HI);
+        if (bar < 0)
+            bar = 0;
+        if (bar > 40)
+            bar = 40;
+        parameter_bars[parameter] = (uint8_t)bar;
+        if (control) {
+            boaro_int_text(value, formatted[parameter]);
+            parameter_values[parameter] = formatted[parameter];
+        } else {
+            parameter_values[parameter] = "--";
+        }
     }
-    cv_text(18, 211, &FONT_XS,
-            effect && effect->id == 401u
-                ? "K1 RESPONSE K2 DIST"
-                : "K1-K3 GAIN / BIAS / VOLTS", C_GRAY);
-    cv_blit(0, 0);
+    boaro_int_text((int32_t)voice.fx.selected + 1, selected);
+    boaro_page_strings(page_number, page_count);
+    FmFxRenderModel model = {
+        .effect = effect,
+        .selected = voice.fx.selected,
+        .selected_label = selected,
+        .enabled = fm_fx_shell_enabled(&voice.fx) ? "ON" : "OFF",
+        .parameter_values = {
+            parameter_values[0], parameter_values[1], parameter_values[2],
+            parameter_values[3]
+        },
+        .parameter_bars = {
+            parameter_bars[0], parameter_bars[1], parameter_bars[2],
+            parameter_bars[3]
+        },
+        .page_number = page_number,
+        .page_count = page_count
+    };
+    fm_standard_render_fx(&boaro_render_ops, &model);
 }
 
 static void draw_product_raster_row(const uint8_t *row, uint32_t y)
@@ -3372,6 +3456,12 @@ int app_expect(const char *what, int *got)
         *got = (voice.led_buttons & (1u << B_PLAY)) ? 1 : 0;
     else if (same_text(what, "fx_page"))
         *got = voice.fx.active;
+    else if (same_text(what, "fx_page_number"))
+        *got = (int)fm_page_controller_page_number(
+            &voice.pages, boaro_pages, BOARO_PAGE_COUNT);
+    else if (same_text(what, "fx_page_count"))
+        *got = (int)fm_page_controller_page_count(
+            &voice.pages, boaro_pages, BOARO_PAGE_COUNT);
     else if (same_text(what, "fx_sel_led"))
         *got = (voice.led_buttons & (1u << B_SEL)) ? 1 : 0;
     else if (same_text(what, "arp_led"))
