@@ -1466,7 +1466,6 @@ static void boaro_update_lights(void)
         bright_buttons |= 1u << B_PLAY;
     } else if (voice.fx.active) {
         bright_buttons |= 1u << B_FX;
-        bright_buttons |= 1u << B_SEL;
         if (voice.arp.active)
             bright_buttons |= 1u << B_ARP;
     } else if (voice.midi_page) {

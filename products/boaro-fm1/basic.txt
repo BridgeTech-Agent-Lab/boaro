@@ -404,7 +404,7 @@ expect p_octave 0
 tap FX
 wait 30
 expect fx_page 1
-expect fx_sel_led 1
+expect fx_sel_led 0
 tap OCT+
 wait 30
 expect fx_page 1
@@ -481,7 +481,7 @@ tap FX
 wait 30
 expect midi_page 0
 expect fx_page 1
-expect fx_sel_led 1
+expect fx_sel_led 0
 expect home_led 1
 expect play_red 0
 tap HOME
