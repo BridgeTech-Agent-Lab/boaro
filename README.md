@@ -37,7 +37,7 @@ services used while developing BoarO: encoder acceleration, gestures, MIDI
 policy, display infrastructure, LED composition, panic handling, the
 audio-neutral FX shell, the optional MIDI CC router, the full-canvas display
 behavior, and elapsed-time ARP scheduling. This snapshot is synchronized to
-Foundation commit `d393308`; BoarO's product layer is intentionally kept as a
+Foundation commit `29c3edb`; BoarO's product layer is intentionally kept as a
 snapshot so future Foundation changes cannot silently alter a released
 instrument.
 
