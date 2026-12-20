@@ -1,0 +1,5 @@
+# Foundation snapshot for BoarO; update deliberately with the conformance record.
+schema=1
+source=https://github.com/BridgeTech-Agent-Lab/foundation
+commit=29c3edb415be40c3c9dcabfcea2a5ca187130732
+framework=arp.h,cc.h,control.h,credits.h,display.h,encoder.h,fx.h,gesture.h,instrument.c,instrument.h,led.h,midi.h,page.h,render.h

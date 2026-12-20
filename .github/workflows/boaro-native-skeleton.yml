@@ -8,6 +8,8 @@ on:
       - 'boaro-v*'
     paths:
       - "products/boaro-fm1/**"
+      - "foundation.snapshot"
+      - "docs/foundation-conformance.md"
       - "framework/**"
       - "docs/ui/boaro/foot-print.png"
       - "tools/generate_boaro_geddy_foot_asset.py"
@@ -19,6 +21,7 @@ on:
       - "docs/firmware-hub-readiness.md"
       - "docs/boaro-germanium-od-model.md"
       - "THIRD_PARTY_NOTICES.md"
+      - "tools/check_foundation_inheritance.py"
       - ".github/workflows/boaro-native-skeleton.yml"
   workflow_dispatch:
 
@@ -55,6 +58,15 @@ jobs:
           persist-credentials: false
           submodules: recursive
           fetch-depth: 1
+
+      - name: Validate Foundation inheritance
+        working-directory: project
+        run: |
+          set -euo pipefail
+          python3 tools/check_foundation_inheritance.py \
+            --product-dir products/boaro-fm1 \
+            --workflow .github/workflows/boaro-native-skeleton.yml \
+            --expected-commit "$FOUNDATION_SNAPSHOT_REF"
 
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d

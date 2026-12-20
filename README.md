@@ -46,6 +46,16 @@ The native workflow pins `charlesvestal/fm1-base` at revision
 `4860f8cd8ae671a8f69cccf279fbc1c2dc475680`. Foundation updates must be
 deliberately reviewed and recorded before being incorporated here.
 
+BoarO's exact Foundation snapshot is recorded in
+[`foundation.snapshot`](foundation.snapshot), with the adopted, omitted, and
+product-owned boundary documented in
+[`docs/foundation-conformance.md`](docs/foundation-conformance.md).
+
+## Required Foundation inheritance
+
+BoarO was retrofitted to the Foundation inheritance contract. Its snapshot is
+intentionally pinned and changes only through a reviewed Foundation migration.
+
 ## Build and release
 
 The GitHub Actions workflow builds the native package, runs the host checks,
