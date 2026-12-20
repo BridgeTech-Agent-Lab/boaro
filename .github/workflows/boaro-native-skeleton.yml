@@ -663,7 +663,8 @@ jobs:
           grep -Fq 'static const uint8_t role[] = {2u, 3u, 4u, 5u, 6u};' boaro/app.c
           grep -Fq 'i == 2u ? 4u : i == 3u ? 5u : 6u' boaro/app.c
           grep -Fq 'sustain > current ? sustain - current : 0u' boaro/app.c
-          grep -Fq 'cv_rect(marker_x - 4, marker_y - 4, 9, 9' boaro/app.c
+          grep -Fq 'cv_rect(voice.envelope_marker_x - 4' boaro/app.c
+          grep -Fq 'voice.envelope_marker_y - 4, 9, 9' boaro/app.c
           grep -Fq 'static void boaro_update_lights(void)' boaro/app.c
           grep -Fq 'plat_lights(bright_buttons, bright_keys' boaro/app.c
           grep -Fq 'expect led_keys 1' boaro/tests/basic.txt
