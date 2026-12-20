@@ -2292,40 +2292,31 @@ static void boaro_page_strings(char *number, char *count)
 
 static void draw_midi_page(void)
 {
-    char channel[8];
-    char tempo[8];
+    char channel[8], tempo[8], note[8];
 
     boaro_int_text((int32_t)voice.midi_channel + 1, channel);
     boaro_int_text((int32_t)voice.arp.tempo, tempo);
-    cv_begin(240, 240, C_BLACK);
-    cv_rect(8, 8, 224, 224, C_DIM);
-    cv_rect(10, 10, 220, 220, C_BLACK);
-    cv_text(18, 18, &FONT_B, "MIDI IN", C_HI);
-    cv_text(176, 20, &FONT_XS, "GLO IN", C_GRAY);
-    cv_rect(18, 40, 204, 1, C_DIM);
-    cv_text(18, 52, &FONT_XS, "TEMPO", C_GRAY);
-    cv_text(18, 68, &FONT_B, tempo, C_WHITE);
-    cv_text(48, 68, &FONT_XS, "BPM", C_GRAY);
-    cv_text(92, 52, &FONT_XS, "CHANNEL", C_GRAY);
-    cv_text(92, 68, &FONT_B, channel, C_WHITE);
-    cv_text(152, 52, &FONT_XS, "CLOCK", C_GRAY);
-    cv_text(152, 68, &FONT_B,
-            voice.arp.clock_source == BOARO_CLOCK_MIDI ? "MIDI" : "INT",
-            C_WHITE);
-    cv_text(18, 100, &FONT_XS, "RATE", C_GRAY);
-    cv_text(18, 116, &FONT_B,
-            boaro_clock_rate_name[voice.arp.clock_rate], C_WHITE);
-    cv_text(92, 100, &FONT_XS, "ARP TYPE", C_GRAY);
-    cv_text(92, 116, &FONT_B,
-            boaro_arp_type_name[voice.arp.type], C_WHITE);
-    cv_text(18, 150, &FONT_XS, "SELECT TEMPO 40-240 BPM", C_GRAY);
-    cv_text(18, 166, &FONT_XS, "K1 MIDI CHANNEL 1-16", C_GRAY);
-    cv_text(18, 182, &FONT_XS, "K2 CLOCK  K3 RATE  K4 TYPE", C_GRAY);
-    cv_text(18, 200, &FONT_XS, "ARP BUTTON: ", C_GRAY);
-    cv_text(190, 200, &FONT_XS, voice.arp.active ? "ON" : "OFF",
-            voice.arp.active ? C_HI : C_DIM);
-    cv_text(65, 218, &FONT_XS, "PLAY EXIT", C_GRAY);
-    cv_blit(0, 0);
+    if (voice.note >= 0)
+        boaro_int_text(voice.note, note);
+    else
+        note[0] = '-', note[1] = '-', note[2] = 0;
+    FmMidiRenderModel model = {
+        .page = FM_RENDER_MIDI_MANAGEMENT,
+        .tempo = tempo,
+        .channel = channel,
+        .clock = voice.arp.clock_source == BOARO_CLOCK_MIDI ? "MIDI" : "INT",
+        .rate = boaro_clock_rate_name[voice.arp.clock_rate],
+        .arp_type = boaro_arp_type_name[voice.arp.type],
+        .source = "ALL",
+        .last_cc_number = "--",
+        .last_cc_value = "--",
+        .gate = voice.gate ? "OPEN" : "CLOSED",
+        .note = note,
+        .source_selected = 0u,
+        .page_number = 0,
+        .page_count = 0
+    };
+    fm_standard_render_midi(&boaro_render_ops, &model);
 }
 
 static void draw_fx_page(void)
