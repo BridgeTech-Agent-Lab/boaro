@@ -917,6 +917,9 @@ static void note_event(int on, int note, uint8_t source)
             voice.held_source[voice.held_count - 1u] = source;
         }
         if (voice.arp.active) {
+            if (fm_arp_held_count(&voice.arp) == 0u
+                && source == BOARO_SOURCE_TOUCH)
+                fm_arp_retrigger_from_note(&voice.arp);
             fm_arp_note_on(&voice.arp, note);
             return;
         }
