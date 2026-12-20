@@ -72,9 +72,9 @@
         <tbody>
           <tr><td>MASTER</td><td>Analog output volume. This is not stored as a BoarO parameter.</td></tr>
           <tr><td>PRESET encoder</td><td>Cycle Variable, Toro, Tuba, and Bass. The new sound takes effect immediately; the selected state is saved quietly after performance settles.</td></tr>
-          <tr><td>SEL</td><td>Cycle the three Product UI screens. On the FX page it cycles effects; in Developer UI it switches diagnostic pages.</td></tr>
+          <tr><td>SEL</td><td>Cycle the three Product UI screens. In Developer UI it switches diagnostic pages. It does not cycle effects.</td></tr>
           <tr><td>OCT- / OCT+</td><td>Select the LOW or HIGH performance range. This pair remains available on the MIDI, FX, Credits, and Pong pages.</td></tr>
-          <tr><td>PLAY/STOP, long press</td><td>During normal performance, activate Panic mode: release all active notes and clear stuck-note state. On MIDI, FX, Credits, and Pong pages, press PLAY/STOP briefly to exit instead.</td></tr>
+          <tr><td>PLAY/STOP, long press</td><td>During normal performance, activate Panic mode: release all active notes and clear stuck-note state. PLAY/STOP remains the panic/transport control on short-press pages; HOME exits MIDI and FX, while short PLAY/STOP exits Credits and Pong.</td></tr>
         </tbody>
       </table>
 
@@ -89,8 +89,8 @@
           <tr><td>REC, long press</td><td>Restore the Bouncy Bass-derived settings to Variable. The global Big Filter is preserved.</td></tr>
           <tr><td>LFO, long press</td><td>Enter the Pong easter egg. LFO remains lit, PRESET moves the left Foot paddle, and PLAY/STOP glows red and exits Pong.</td></tr>
           <tr><td>ARP</td><td>Toggle the arpeggiator. Hold notes, then press ARP to sequence them.</td></tr>
-          <tr><td>GLO, short press</td><td>Open the MIDI Management page. GLO remains lit; PLAY/STOP exits.</td></tr>
-          <tr><td>FX</td><td>Open the Effects page. FX remains lit; SEL cycles effects, SELECT bypasses or enables the selected effect, and PLAY/STOP exits.</td></tr>
+          <tr><td>GLO, short press</td><td>Open the MIDI Management page. GLO remains lit; HOME exits.</td></tr>
+          <tr><td>FX</td><td>Open and cycle the Effects pages. FX remains lit; SELECT bypasses or enables the selected effect, HOME exits, and the page indicator shows 1/2 or 2/2.</td></tr>
           <tr><td>EDIT, long press</td><td>Open the Credits page. EDIT remains lit; PLAY/STOP exits.</td></tr>
         </tbody>
       </table>
@@ -219,9 +219,9 @@
         its own tempo and rate settings.
       </p>
       <p>
-        GLO remains lit while the MIDI page is open but does not exit it. The
-        red PLAY/STOP indicator is the page exit control. Press PLAY/STOP to
-        leave the page. Press ARP during normal operation to toggle the arpeggiator;
+        GLO remains lit while the MIDI page is open but does not exit it. HOME
+        is the page exit control. Press HOME to leave the page. Press ARP during
+        normal operation or while MIDI management is open to toggle the arpeggiator;
         it sequences the currently held keybed or MIDI notes using the current
         patch. If an external controller leaves a note stuck, long-press
         PLAY/STOP to activate Panic mode.
@@ -238,9 +238,9 @@
       <h2>Effects</h2>
       <p>
         Press FX during normal operation to open the post-filter Effects page.
-        The FX button remains lit, SEL cycles between the available effects,
-        and the red PLAY/STOP button exits the page. OCT- and OCT+ remain
-        available while the page is open.
+        The FX button remains lit; press FX again to cycle between the available
+        effects. The page indicator shows 1/2 or 2/2, HOME exits, and OCT- and
+        OCT+ remain available while the page is open.
       </p>
       <p>
         SELECT is a two-state bypass switch for the selected effect. Both
