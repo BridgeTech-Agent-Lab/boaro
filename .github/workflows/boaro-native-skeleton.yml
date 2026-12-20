@@ -243,6 +243,8 @@ jobs:
           cp project/framework/led.h fm1-base/boaro/framework/led.h
           cp project/framework/cc.h fm1-base/boaro/framework/cc.h
           cp project/framework/page.h fm1-base/boaro/framework/page.h
+          cp project/framework/credits.h fm1-base/boaro/framework/credits.h
+          cp project/framework/render.h fm1-base/boaro/framework/render.h
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -546,8 +548,12 @@ jobs:
           test -s boaro/framework/led.h
           test -s boaro/framework/cc.h
           test -s boaro/framework/page.h
+          test -s boaro/framework/credits.h
+          test -s boaro/framework/render.h
           grep -Fq 'fm_page_controller_exit_if_pressed' boaro/framework/page.h
           grep -Fq 'fm_page_controller_select' boaro/framework/page.h
+          grep -Fq 'fm_standard_render_fx' boaro/framework/render.h
+          grep -Fq 'fm_standard_render_page_indicator' boaro/framework/render.h
           grep -Fq 'fm_midi_cc_route_value' boaro/framework/cc.h
           grep -Fq 'germanium_od_process' boaro/app.c
           grep -Fq 'Gain increases the drive' boaro/app.c
