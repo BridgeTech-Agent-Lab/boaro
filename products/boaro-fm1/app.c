@@ -2907,17 +2907,35 @@ static void draw_product_raster_volume_graph(void)
 static int32_t filter_graph_y(uint32_t frequency, uint32_t knee,
                               uint32_t resonance)
 {
-    /* Keep a visible high-frequency tail even when the live contour drives
-     * the effective cutoff to its maximum. Without this display-only reserve,
-     * knee=127 makes the entire response sit on the top rail. */
+    /* This is a display-only four-pole-style response approximation. Keep a
+     * visible high-frequency tail even when the live contour drives the
+     * effective cutoff to its maximum. */
     const uint32_t graph_knee = knee > 111u ? 111u : knee;
-    uint32_t fall = frequency > graph_knee
-        ? (frequency - graph_knee) * 39u / (127u - graph_knee) : 0u;
+    const uint32_t graph_passband_y = 169u;
+    const uint32_t graph_response_span = 36u;
+    uint32_t fall = 0u;
+    if (frequency > graph_knee) {
+        uint32_t span = 127u - graph_knee;
+        uint32_t distance = frequency - graph_knee;
+        uint32_t span_squared = span * span;
+        uint32_t span_cubed = span_squared * span;
+        uint32_t smooth_shape = 3u * span - 2u * distance;
+        /* smoothstep(distance / span), evaluated without floating point. */
+        fall = span_cubed
+            ? graph_response_span * distance * distance * smooth_shape
+                / span_cubed
+            : graph_response_span;
+    }
     uint32_t distance = frequency > graph_knee
         ? frequency - graph_knee : graph_knee - frequency;
-    uint32_t peak = distance < 8u
-        ? resonance * (8u - distance) / 8u : 0u;
-    return boaro_clamp(166 + (int32_t)fall - (int32_t)peak, 165, 205);
+    uint32_t resonance_width = 8u + resonance * 2u;
+    uint32_t width_squared = resonance_width * resonance_width;
+    uint32_t peak = distance < resonance_width && width_squared
+        ? resonance * (resonance_width - distance)
+            * (resonance_width - distance) / width_squared
+        : 0u;
+    return boaro_clamp((int32_t)graph_passband_y + (int32_t)fall
+        - (int32_t)peak, 164, 205);
 }
 
 static void draw_product_raster_filter_graph(void)
