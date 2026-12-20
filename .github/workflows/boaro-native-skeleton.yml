@@ -93,7 +93,7 @@ jobs:
           assert len(metadata["what"]) <= 300
           assert metadata["displayname"] == "BoarO"
           assert metadata["author"] == "Haze Anderson"
-          assert metadata["kinds"] == ["synth", "vintage"]
+          assert metadata["kinds"] == ["synth"]
           image = Path(metadata["image"])
           data = image.read_bytes()
           assert len(data) <= 300_000
