@@ -183,7 +183,7 @@ turn K4 2
 wait 30
 expect midi_tempo 140
 expect arp_type 2
-tap PLAY
+tap HOME
 wait 30
 midi 93 24 64
 midi 93 28 64
