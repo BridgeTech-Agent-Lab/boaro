@@ -8,9 +8,13 @@ FM-1 Foundation snapshot and the open-source `fm1-base` packaging path.
 
 ## Current status
 
-This repository is the BoarO release home. The v1.1.0 release candidate is
-being prepared here with the unique community identity `FM-1_7265010100`.
-Its package hash and installer links are finalized by the tagged CI build.
+This repository is the BoarO release home. `v1.1.0` is the current published
+release. The main branch also contains post-release development work, so an
+untagged build should be treated as a test candidate rather than a release.
+
+Recent development work has improved the elapsed-time arpeggiator behavior,
+smoothed the live envelope marker, and rounded the VCF response display. The
+next release will be planned after the remaining FX work is characterized.
 
 ## Instrument
 
@@ -44,6 +48,15 @@ instrument.
 The native workflow pins `charlesvestal/fm1-base` at revision
 `4860f8cd8ae671a8f69cccf279fbc1c2dc475680`. Foundation updates must be
 deliberately reviewed and recorded before being incorporated here.
+
+## FX development strategy
+
+Germanium Overdrive and Bass Balls remain available on the BoarO FX page, but
+their sound refinement is intentionally deferred until they have been tested
+in the standalone Foundation Laboratory. The Laboratory and the separate
+Foundation FX Library provide the repeatable signal paths, reference tests,
+and parameter sweeps needed to establish behavior before changing BoarO's
+production audio path.
 
 ## Build and release
 
