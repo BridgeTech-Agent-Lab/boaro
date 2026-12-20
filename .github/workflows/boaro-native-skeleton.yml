@@ -216,6 +216,9 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -I. \
             framework/cc_test.c -o /tmp/boaro-cc-test
           /tmp/boaro-cc-test
+          cc -std=c99 -Wall -Wextra -Werror -I. \
+            framework/page_test.c -o /tmp/boaro-page-test
+          /tmp/boaro-page-test
 
       - name: Overlay the BoarO product skeleton
         shell: bash
@@ -239,6 +242,7 @@ jobs:
           cp project/framework/fx.h fm1-base/boaro/framework/fx.h
           cp project/framework/led.h fm1-base/boaro/framework/led.h
           cp project/framework/cc.h fm1-base/boaro/framework/cc.h
+          cp project/framework/page.h fm1-base/boaro/framework/page.h
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -541,6 +545,9 @@ jobs:
           test -s boaro/framework/fx.h
           test -s boaro/framework/led.h
           test -s boaro/framework/cc.h
+          test -s boaro/framework/page.h
+          grep -Fq 'fm_page_controller_exit_if_pressed' boaro/framework/page.h
+          grep -Fq 'fm_page_controller_select' boaro/framework/page.h
           grep -Fq 'fm_midi_cc_route_value' boaro/framework/cc.h
           grep -Fq 'germanium_od_process' boaro/app.c
           grep -Fq 'Gain increases the drive' boaro/app.c
@@ -670,8 +677,10 @@ jobs:
           grep -Fq 'expect led_keys 1' boaro/tests/basic.txt
           grep -Fq 'static void draw_midi_page(void)' boaro/app.c
           grep -Fq 'voice.midi_channel' boaro/app.c
-          grep -Fq 'voice.play_red = voice.pong_active || voice.midi_page || voice.fx.active' boaro/app.c
-          grep -Fq '|| voice.credits_page' boaro/app.c
+          grep -Fq 'voice.play_red = voice.pong_active || voice.credits_page' boaro/app.c
+          grep -Fq 'FmPageController pages' boaro/app.c
+          grep -Fq 'boaro_select_page' boaro/app.c
+          grep -Fq 'B_HOME' boaro/app.c
           grep -Fq 'bright_buttons |= 1u << B_PLAY' boaro/app.c
           grep -Fq 'expect credits_page 1' boaro/tests/basic.txt
           grep -Fq 'expect play_red 1' boaro/tests/basic.txt

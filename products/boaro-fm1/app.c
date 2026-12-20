@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "framework/arp.h"
 #include "framework/fx.h"
+#include "framework/page.h"
 #include "touch.h"
 #include "version.h"
 #include "build_id.h"
@@ -61,6 +62,7 @@ typedef struct {
     uint8_t performance_octave;
     uint8_t product_screen;
     FmFxShell fx;
+    FmPageController pages;
     uint8_t credits_page;
     uint8_t midi_channel;
     uint8_t midi_page;
@@ -148,6 +150,11 @@ enum { BOARO_LFO_HOLD_FRAMES = 90 };
 enum { BOARO_SOURCE_TOUCH = 1, BOARO_SOURCE_MIDI = 2, BOARO_SOURCE_PONG = 3 };
 enum { BOARO_SETTINGS_SAVE_DELAY_FRAMES = 30 };
 enum { BOARO_PONG_MIN_NOTE = 29, BOARO_PONG_MAX_NOTE = 43 };
+enum { BOARO_PAGE_MIDI = 1, BOARO_PAGE_FX_GERM_OD = 2,
+       BOARO_PAGE_FX_BASS_BALLS = 3 };
+enum { BOARO_PAGE_FAMILY_MIDI = 1, BOARO_PAGE_FAMILY_FX = 2 };
+enum { BOARO_PAGE_PERFORMANCE_BUTTONS =
+       (1u << B_OCTDN) | (1u << B_OCTUP) | (1u << B_ARP) };
 enum { BOARO_PONG_FIELD_TOP = 20, BOARO_PONG_FIELD_BOTTOM = 220 };
 enum { BOARO_PONG_LEFT_X = 10, BOARO_PONG_RIGHT_X = 196 };
 enum { BOARO_PONG_PADDLE_HALF_HEIGHT = 24, BOARO_PONG_BALL_SIZE = 4 };
@@ -181,6 +188,37 @@ static const FmFxDescriptor boaro_fx_descriptors[] = {
     {400u, "GERM OD", 3u, germanium_od_parameters},
     {401u, "BASS BALLS", 2u, bassballs_parameters}
 };
+
+static const FmPageDescriptor boaro_pages[] = {
+    {BOARO_PAGE_MIDI, BOARO_PAGE_FAMILY_MIDI, B_GLO, B_HOME,
+     FM_PAGE_SHORT, BOARO_PAGE_PERFORMANCE_BUTTONS},
+    {BOARO_PAGE_FX_GERM_OD, BOARO_PAGE_FAMILY_FX, B_FX, B_HOME,
+     FM_PAGE_SHORT, BOARO_PAGE_PERFORMANCE_BUTTONS},
+    {BOARO_PAGE_FX_BASS_BALLS, BOARO_PAGE_FAMILY_FX, B_FX, B_HOME,
+     FM_PAGE_SHORT, BOARO_PAGE_PERFORMANCE_BUTTONS}
+};
+enum { BOARO_PAGE_COUNT = sizeof boaro_pages / sizeof boaro_pages[0] };
+
+static void boaro_sync_page(uint8_t page)
+{
+    voice.midi_page = page == BOARO_PAGE_MIDI;
+    voice.product_screen = 0u;
+    if (page == BOARO_PAGE_FX_GERM_OD
+        || page == BOARO_PAGE_FX_BASS_BALLS) {
+        fm_fx_shell_enter(&voice.fx);
+        fm_fx_shell_select(&voice.fx, page - BOARO_PAGE_FX_GERM_OD);
+    } else {
+        fm_fx_shell_exit(&voice.fx);
+    }
+}
+
+static void boaro_select_page(uint8_t button)
+{
+    uint8_t page = fm_page_controller_select(
+        &voice.pages, boaro_pages, BOARO_PAGE_COUNT, button);
+    if (page != FM_PAGE_NONE)
+        boaro_sync_page(page);
+}
 
 /* Phase increments for C0 through B0 at the native FM-1 audio rate. */
 static const uint32_t semitone_increment[12] = {
@@ -1262,23 +1300,6 @@ static void drain_buttons(void)
         return;
     }
 
-    if (voice.fx.active) {
-        if (pressed & play_mask) {
-            fm_fx_shell_exit(&voice.fx);
-            voice.play_hold_frames = 0;
-            voice.play_hold_triggered = 0;
-        } else if (pressed & glo_mask) {
-            fm_fx_shell_exit(&voice.fx);
-            voice.midi_page = 1;
-            voice.product_screen = 0;
-        }
-        if (!(pressed & (play_mask | glo_mask))
-            && (pressed & (1u << B_SEL)))
-            fm_fx_shell_cycle(&voice.fx);
-        voice.buttons = buttons;
-        return;
-    }
-
     if (buttons & play_mask) {
         if (voice.play_hold_frames < BOARO_PLAY_HOLD_FRAMES)
             ++voice.play_hold_frames;
@@ -1311,7 +1332,8 @@ static void drain_buttons(void)
     /* GLO has two deliberate gestures in normal Product UI operation:
      * release after a short press opens MIDI management; a long press toggles
      * the Geddy Lee footprint without opening that page. */
-    if (!voice.developer_ui && !voice.midi_page && !voice.credits_page) {
+    if (!voice.developer_ui && voice.pages.active_id == FM_PAGE_NONE
+        && !voice.credits_page) {
         if (buttons & glo_mask) {
             if (voice.glo_hold_frames < BOARO_GLO_HOLD_FRAMES)
                 ++voice.glo_hold_frames;
@@ -1323,39 +1345,41 @@ static void drain_buttons(void)
         } else {
             if ((voice.buttons & glo_mask) && voice.glo_hold_frames
                 && !voice.glo_hold_triggered) {
-                voice.midi_page = 1;
-                voice.product_screen = 0;
+                boaro_select_page(B_GLO);
             }
             voice.glo_hold_frames = 0;
             voice.glo_hold_triggered = 0;
-            if (voice.midi_page) {
+            if (voice.pages.active_id != FM_PAGE_NONE) {
                 voice.buttons = buttons;
                 return;
             }
         }
     }
 
-    if (voice.midi_page) {
-        if (pressed & play_mask) {
-            voice.midi_page = 0;
-            voice.product_screen = 0;
-            /* PLAY/STOP is the modal-page exit control. Do not let the
-             * normal long-press panic gesture run on this page. */
+    if (voice.pages.active_id != FM_PAGE_NONE) {
+        if (fm_page_controller_exit_if_pressed(
+                &voice.pages, boaro_pages, BOARO_PAGE_COUNT, pressed)) {
+            boaro_sync_page(FM_PAGE_NONE);
             voice.play_hold_frames = 0;
             voice.play_hold_triggered = 0;
             voice.glo_hold_frames = 0;
             voice.glo_hold_triggered = 1u;
-        } else if (pressed & fx_mask) {
-            voice.midi_page = 0;
-            voice.product_screen = 0;
-            fm_fx_shell_enter(&voice.fx);
+            voice.buttons = buttons;
+            return;
+        }
+        uint8_t entry_button = fm_page_controller_pressed_entry(
+            boaro_pages, BOARO_PAGE_COUNT, pressed);
+        if (entry_button < 32u) {
+            boaro_select_page(entry_button);
+            voice.buttons = buttons;
+            return;
         }
         voice.buttons = buttons;
         return;
     }
 
     if (pressed & fx_mask) {
-        fm_fx_shell_enter(&voice.fx);
+        boaro_select_page(B_FX);
         voice.buttons = buttons;
         return;
     }
@@ -1443,14 +1467,10 @@ static void boaro_update_lights(void)
     } else if (voice.fx.active) {
         bright_buttons |= 1u << B_FX;
         bright_buttons |= 1u << B_SEL;
-        bright_buttons |= 1u << B_PLAY;
         if (voice.arp.active)
             bright_buttons |= 1u << B_ARP;
     } else if (voice.midi_page) {
         bright_buttons |= 1u << B_GLO;
-        /* Match Pong's visible exit cue: the PLAY control is both promoted
-         * in the button layer and driven by the dedicated red LED. */
-        bright_buttons |= 1u << B_PLAY;
         if (voice.arp.active)
             bright_buttons |= 1u << B_ARP;
     } else if (voice.credits_page) {
@@ -1471,7 +1491,10 @@ static void boaro_update_lights(void)
             bright_buttons |= 1u << B_ARP;
     }
 
-    if (voice.fx.active || voice.midi_page || voice.credits_page)
+    if (voice.pages.active_id != FM_PAGE_NONE)
+        bright_buttons = fm_page_controller_led_buttons(
+            &voice.pages, boaro_pages, BOARO_PAGE_COUNT, bright_buttons);
+    if (voice.credits_page)
         bright_buttons &= ~(1u << B_HOME);
 
     if (!voice.developer_ui)
@@ -1487,8 +1510,7 @@ static void boaro_update_lights(void)
     bright_keys &= all_keys;
     voice.led_buttons = bright_buttons;
     voice.led_keys = bright_keys;
-    voice.play_red = voice.pong_active || voice.midi_page || voice.fx.active
-        || voice.credits_page;
+    voice.play_red = voice.pong_active || voice.credits_page;
     plat_lights(bright_buttons, bright_keys,
                 all_buttons & ~bright_buttons, all_keys & ~bright_keys, 1);
     plat_play_red(voice.play_red);
@@ -1677,6 +1699,7 @@ void app_init(void)
     FmArpOutput arp_output = {boaro_arp_note, boaro_arp_silence, &voice};
 
     voice = (BoaroOscillator){0};
+    fm_page_controller_init(&voice.pages);
     fm_arp_init(&voice.arp, BOARO_DEFAULT_TEMPO, BOARO_CLOCK_INTERNAL,
                 BOARO_DEFAULT_CLOCK_RATE, BOARO_DEFAULT_ARP_TYPE, arp_output);
     voice.midi_channel = BOARO_DEFAULT_MIDI_CHANNEL;
@@ -3344,6 +3367,8 @@ int app_expect(const char *what, int *got)
         *got = voice.play_red;
     else if (same_text(what, "play_red"))
         *got = voice.play_red;
+    else if (same_text(what, "home_led"))
+        *got = (voice.led_buttons & (1u << B_HOME)) ? 1 : 0;
     else if (same_text(what, "pong_play_led"))
         *got = (voice.led_buttons & (1u << B_PLAY)) ? 1 : 0;
     else if (same_text(what, "fx_page"))
