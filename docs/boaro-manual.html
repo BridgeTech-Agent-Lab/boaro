@@ -74,7 +74,7 @@
           <tr><td>PRESET encoder</td><td>Cycle Variable, Toro, Tuba, and Bass. The new sound takes effect immediately; the selected state is saved quietly after performance settles.</td></tr>
           <tr><td>SEL</td><td>Cycle the three Product UI screens. On the FX page it cycles effects; in Developer UI it switches diagnostic pages.</td></tr>
           <tr><td>OCT- / OCT+</td><td>Select the LOW or HIGH performance range. This pair remains available on the MIDI, FX, Credits, and Pong pages.</td></tr>
-          <tr><td>PLAY/STOP, long press</td><td>Panic mode: release all active notes and clear stuck-note state.</td></tr>
+          <tr><td>PLAY/STOP, long press</td><td>During normal performance, activate Panic mode: release all active notes and clear stuck-note state. On MIDI, FX, Credits, and Pong pages, press PLAY/STOP briefly to exit instead.</td></tr>
         </tbody>
       </table>
 
@@ -129,9 +129,9 @@
         <tbody>
           <tr><td>SELECT</td><td>B-Mix-A</td></tr>
           <tr><td>K1</td><td>B FREQ</td></tr>
-          <tr><td>K2</td><td>Sustain Volume</td></tr>
-          <tr><td>K3</td><td>Decay Volume</td></tr>
-          <tr><td>K4</td><td>Attack Volume</td></tr>
+          <tr><td>K2</td><td>Attack Volume</td></tr>
+          <tr><td>K3</td><td>Sustain Volume</td></tr>
+          <tr><td>K4</td><td>Decay Volume</td></tr>
         </tbody>
       </table>
       <p>
@@ -213,6 +213,12 @@
         power-up.
       </p>
       <p>
+        When MIDI clock is selected, incoming MIDI clock pulses set the
+        arpeggiator timing, and MIDI Start, Continue, and Stop messages control
+        its transport. With the internal clock selected, the arpeggiator uses
+        its own tempo and rate settings.
+      </p>
+      <p>
         GLO remains lit while the MIDI page is open but does not exit it. The
         red PLAY/STOP indicator is the page exit control. Press PLAY/STOP to
         leave the page. Press ARP during normal operation to toggle the arpeggiator;
@@ -289,7 +295,8 @@
       <p>
         Long-press LFO to enter Pong. The Foot of Geddy Lee appears as mirrored
         left and right paddles, PRESET moves the left paddle, and paddle hits
-        play random notes from F0 through G2 using the current patch. The LFO
+        play random notes from MIDI 29–43 (F1–G2 under standard note naming)
+        using the current patch. The LFO
         button stays lit during the game, while PLAY/STOP glows red as the
         exit indicator. Press PLAY/STOP briefly to return to the Performance
         screen.
