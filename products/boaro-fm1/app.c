@@ -157,7 +157,8 @@ enum { BOARO_PONG_PADDLE_HALF_HEIGHT = 24, BOARO_PONG_BALL_SIZE = 4 };
  * to the platform. Keep one bit of margin below signed 24-bit full scale. */
 enum { BOARO_OUTPUT_SHIFT = 4, BOARO_OUTPUT_INTERMEDIATE_MAX = 524287,
        BOARO_OUTPUT_MAX = 8388607 };
-enum { BOARO_ENVELOPE_MARKER_STEP = 5 };
+enum { BOARO_ENVELOPE_MARKER_STEP = 5,
+       BOARO_ENVELOPE_MARKER_APPROACH_STEP = 9 };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
 static const char *const boaro_build_id = BOARO_BUILD_LABEL;
@@ -1913,14 +1914,15 @@ static int envelope_level(uint32_t value)
     return (int)(value >> 17);
 }
 
-static int32_t boaro_marker_move(int32_t current, int32_t target)
+static int32_t boaro_marker_move(int32_t current, int32_t target,
+                                 int32_t step)
 {
     if (current < target) {
-        current += BOARO_ENVELOPE_MARKER_STEP;
+        current += step;
         return current > target ? target : current;
     }
     if (current > target) {
-        current -= BOARO_ENVELOPE_MARKER_STEP;
+        current -= step;
         return current < target ? target : current;
     }
     return current;
@@ -2825,6 +2827,8 @@ static void draw_product_raster_volume_graph(void)
         decay_span = 132u - attack_span;
     sustain_span = 132u - attack_span - decay_span;
 
+    /* Clear beyond the graph frame because the 9x9 marker overhangs it. */
+    cv_rect(14, 161, 143, 49, boaro_ui_colors[2]);
     cv_rect(18, 164, 135, 42, boaro_ui_colors[2]);
     cv_rect(19, 205, 132, 1, boaro_ui_colors[7]);
     cv_rect(19, 164, 1, 42, boaro_ui_colors[7]);
@@ -2877,6 +2881,9 @@ static void draw_product_raster_volume_graph(void)
         }
         target_x = boaro_clamp(target_x, 19, 151);
         target_y = boaro_clamp(target_y, 166, 205);
+        int32_t marker_step = voice.envelope_stage == BOARO_ENV_DECAY_RELEASE
+            ? BOARO_ENVELOPE_MARKER_STEP
+            : BOARO_ENVELOPE_MARKER_APPROACH_STEP;
         if (marker_reset) {
             voice.envelope_marker_x = 19;
             voice.envelope_marker_y = 205;
@@ -2887,9 +2894,9 @@ static void draw_product_raster_volume_graph(void)
             voice.envelope_marker_ready = 1u;
         } else {
             voice.envelope_marker_x = (int16_t)boaro_marker_move(
-                voice.envelope_marker_x, target_x);
+                voice.envelope_marker_x, target_x, marker_step);
             voice.envelope_marker_y = (int16_t)boaro_marker_move(
-                voice.envelope_marker_y, target_y);
+                voice.envelope_marker_y, target_y, marker_step);
         }
         voice.envelope_marker_stage = voice.envelope_stage;
         cv_rect(voice.envelope_marker_x - 4,
