@@ -398,4 +398,3 @@ static inline void fm_arp_set_clock_source(FmArpeggiator *arp, uint8_t source)
 }
 
 #endif
-

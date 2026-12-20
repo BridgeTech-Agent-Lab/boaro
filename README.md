@@ -35,13 +35,11 @@ Its package hash and installer links are finalized by the tagged CI build.
 The `foundation/` and `framework/` directories preserve the reusable native
 services used while developing BoarO: encoder acceleration, gestures, MIDI
 policy, display infrastructure, LED composition, panic handling, the
-audio-neutral FX shell, the optional MIDI CC router, and the full-canvas
-display behavior. This is the Foundation v1.0.4 snapshot plus the post-release
-CC helper from Foundation commit
-`7934c95d48c93f02584511b73d013eef8cb67407`; BoarO's product layer is
-intentionally kept as a snapshot so future Foundation changes cannot silently
-alter a released instrument. BoarO's elapsed-time ARP refinement remains a
-product-specific overlay.
+audio-neutral FX shell, the optional MIDI CC router, the full-canvas display
+behavior, and elapsed-time ARP scheduling. This snapshot is synchronized to
+Foundation commit `ea21aa2`; BoarO's product layer is intentionally kept as a
+snapshot so future Foundation changes cannot silently alter a released
+instrument.
 
 The native workflow pins `charlesvestal/fm1-base` at revision
 `4860f8cd8ae671a8f69cccf279fbc1c2dc475680`. Foundation updates must be

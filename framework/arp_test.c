@@ -120,4 +120,3 @@ int main(void)
     return check(fm_arp_held_count(&arp) == 0u && log.silences > 0u,
                  "panic clears held notes and output") ? 0 : 1;
 }
-
