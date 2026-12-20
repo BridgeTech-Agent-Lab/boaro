@@ -583,7 +583,6 @@ jobs:
           grep -Fq 'draw_product_raster_volume_graph' boaro/app.c
           grep -Fq 'envelope_serial' boaro/app.c
           grep -Fq 'BOARO_ENVELOPE_MARKER_STEP = 5' boaro/app.c
-          grep -Fq 'BOARO_ENVELOPE_MARKER_RELEASE_HOLD_FRAMES = 12' boaro/app.c
           grep -Fq 'boaro_marker_move' boaro/app.c
           grep -Fq 'range_glyphs' boaro/app.c
           grep -Fq 'static const int32_t preset_y[] = {4, 4, 11};' boaro/app.c

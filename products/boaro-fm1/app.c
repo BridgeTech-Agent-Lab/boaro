@@ -109,7 +109,6 @@ typedef struct {
     int16_t envelope_marker_y;
     uint8_t envelope_marker_stage;
     uint8_t envelope_marker_ready;
-    uint16_t envelope_marker_release_hold;
 } BoaroOscillator;
 
 static BoaroOscillator voice;
@@ -158,8 +157,7 @@ enum { BOARO_PONG_PADDLE_HALF_HEIGHT = 24, BOARO_PONG_BALL_SIZE = 4 };
  * to the platform. Keep one bit of margin below signed 24-bit full scale. */
 enum { BOARO_OUTPUT_SHIFT = 4, BOARO_OUTPUT_INTERMEDIATE_MAX = 524287,
        BOARO_OUTPUT_MAX = 8388607 };
-enum { BOARO_ENVELOPE_MARKER_STEP = 5,
-       BOARO_ENVELOPE_MARKER_RELEASE_HOLD_FRAMES = 12 };
+enum { BOARO_ENVELOPE_MARKER_STEP = 5 };
 
 static const char *const mode_name[] = {"VARIABLE", "TORO", "TUBA", "BASS"};
 static const char *const boaro_build_id = BOARO_BUILD_LABEL;
@@ -2860,21 +2858,14 @@ static void draw_product_raster_volume_graph(void)
         uint32_t current = (uint32_t)envelope_level(voice.envelope);
         int32_t target_x = 19;
         int32_t target_y = 205;
+        int marker_reset = voice.envelope_stage == BOARO_ENV_IDLE
+            && voice.envelope_marker_stage == BOARO_ENV_DECAY_RELEASE;
 
-        if (voice.envelope_stage == BOARO_ENV_IDLE) {
-            if (voice.envelope_marker_stage == BOARO_ENV_DECAY_RELEASE)
-                voice.envelope_marker_release_hold =
-                    BOARO_ENVELOPE_MARKER_RELEASE_HOLD_FRAMES;
-            if (voice.envelope_marker_release_hold) {
-                target_x = 151;
-                --voice.envelope_marker_release_hold;
-            }
-        } else {
-            voice.envelope_marker_release_hold = 0u;
+        if (voice.envelope_stage != BOARO_ENV_IDLE) {
             if (voice.envelope_stage == BOARO_ENV_ATTACK && sustain)
                 target_x += (int32_t)(current * attack_span / sustain);
             else if (voice.envelope_stage == BOARO_ENV_SUSTAIN)
-                target_x += (int32_t)(attack_span + sustain_span / 2u);
+                target_x += (int32_t)(attack_span + sustain_span);
             else if (voice.envelope_stage == BOARO_ENV_DECAY_RELEASE
                      && sustain)
                 /* Release starts at the left edge of the drawn decay slope
@@ -2886,7 +2877,11 @@ static void draw_product_raster_volume_graph(void)
         }
         target_x = boaro_clamp(target_x, 19, 151);
         target_y = boaro_clamp(target_y, 166, 205);
-        if (!voice.envelope_marker_ready) {
+        if (marker_reset) {
+            voice.envelope_marker_x = 19;
+            voice.envelope_marker_y = 205;
+            voice.envelope_marker_ready = 1u;
+        } else if (!voice.envelope_marker_ready) {
             voice.envelope_marker_x = (int16_t)target_x;
             voice.envelope_marker_y = (int16_t)target_y;
             voice.envelope_marker_ready = 1u;
