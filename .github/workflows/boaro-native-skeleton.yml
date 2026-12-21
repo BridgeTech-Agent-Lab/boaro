@@ -297,9 +297,9 @@ jobs:
           cp project/framework/page.h fm1-base/boaro/framework/page.h
           cp project/framework/credits.h fm1-base/boaro/framework/credits.h
           cp project/framework/render.h fm1-base/boaro/framework/render.h
-          mkdir -p fm1-base/boaro/framework/foundation_library
+          mkdir -p fm1-base/boaro/foundation_library
           cp foundation-library/include/foundation_library/*.h \
-            fm1-base/boaro/framework/foundation_library/
+            fm1-base/boaro/foundation_library/
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -605,9 +605,9 @@ jobs:
           test -s boaro/framework/page.h
           test -s boaro/framework/credits.h
           test -s boaro/framework/render.h
-          test -s boaro/framework/foundation_library/germanium_od.h
-          test -s boaro/framework/foundation_library/bassballs.h
-          test -s boaro/framework/foundation_library/effect.h
+          test -s boaro/foundation_library/germanium_od.h
+          test -s boaro/foundation_library/bassballs.h
+          test -s boaro/foundation_library/effect.h
           grep -Fq 'fm_page_controller_exit_if_pressed' boaro/framework/page.h
           grep -Fq 'fm_page_controller_select' boaro/framework/page.h
           grep -Fq 'fm_standard_render_fx' boaro/framework/render.h

@@ -4,8 +4,8 @@
 #include <stddef.h>
 #include "framework/arp.h"
 #include "framework/fx.h"
-#include "framework/foundation_library/bassballs.h"
-#include "framework/foundation_library/germanium_od.h"
+#include "foundation_library/bassballs.h"
+#include "foundation_library/germanium_od.h"
 #include "framework/page.h"
 #include "framework/render.h"
 #include "touch.h"
