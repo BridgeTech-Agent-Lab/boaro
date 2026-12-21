@@ -1,85 +1,67 @@
 # BoarO
 
-BoarO is a retro low-register bass synthesizer for the M-VAVE FM-1, created
-by Haze Anderson under BridgeTech Dynamics. It is built on a pinned native
-FM-1 Foundation snapshot and the open-source `fm1-base` packaging path.
-
 ![BoarO splash screen](boaro-splash-master.png)
 
-## Current status
+BoarO is a focused low-register bass synthesizer for the M-VAVE FM-1. It is
+designed around one idea: make deep, immediate, playable bass without asking
+the player to navigate a complicated instrument.
 
-BoarO is distributed through its [web installer](https://www.hazeanderson.com/boaro/install.html)
-and the [GitHub releases](https://github.com/BridgeTech-Agent-Lab/boaro/releases)
-page. Use a tagged release for installation; builds from the main branch are
-development candidates.
+Choose a sound, play the keybed, and shape the result with the controls in
+front of you. BoarO keeps its attention on bass—its range, its weight, its
+movement, and the character of a resonant filter—so the instrument feels quick
+to understand and rewarding to keep playing.
 
-## Instrument
+## What BoarO does well
 
-- Variable, Toro, Tuba, and Bass presets;
-- two oscillators, interval, mix, glide, envelopes, and a shared resonant
-  low-pass filter;
-- three raster-backed 240×240 Product UI screens with live waveform,
-  envelope, and VCF displays;
-- USB, TRS, and Bluetooth MIDI input with selectable receiving channel;
-- a MIDI management page with tempo, clock, rate, pattern, and a four-mode
-  arpeggiator;
-- a post-filter FX page with Germanium Overdrive and Bass Balls-style twin
-  dynamic filters, both bypassed by default;
-- low-register external-MIDI protection, persistence, LED feedback, and a
-  long-press PLAY/STOP panic function;
-- long-press REC restoration of the Bouncy Bass-derived Variable state;
-- the Foot of Geddy Lee easter egg and an on-device credits page.
-- a playable Pong easter egg using mirrored Foot of Geddy Lee paddles.
+- Four bass voices: Variable, Toro, Tuba, and Bass;
+- Two oscillators with interval, mix, glide, and envelope controls;
+- A shared resonant low-pass filter with a live VCF display;
+- Live waveform and envelope displays across three performance screens;
+- Germanium Overdrive and Bass Balls-style effects, bypassed by default;
+- A built-in arpeggiator with selectable tempo, clock, rate, and pattern;
+- USB, TRS, and Bluetooth MIDI with selectable receiving channel;
+- A low-register performance range that keeps external MIDI focused on bass.
 
-## Foundation snapshot
+## Start playing
 
-The `foundation/` and `framework/` directories preserve the reusable native
-services used while developing BoarO: encoder acceleration, gestures, MIDI
-policy, display infrastructure, LED composition, panic handling, the
-audio-neutral FX shell, the optional MIDI CC router, the full-canvas display
-behavior, and elapsed-time ARP scheduling. This snapshot is synchronized to
-Foundation commit `29c3edb`; BoarO's product layer is intentionally kept as a
-snapshot so future Foundation changes cannot silently alter a released
-instrument.
+1. Turn the PRESET encoder to choose a bass voice.
+2. Play the FM-1 keybed.
+3. Use the three performance screens to shape the sound:
+   - Performance: tune, beat, glide, and the Big Filter macro;
+   - Volume: oscillator mix, bass frequency, attack, sustain, and decay;
+   - VCF: cutoff, emphasis, contour attack, contour decay, and contour amount.
+4. Press FX to explore the effects. Press FX again to move between effects;
+   use SELECT to bypass or enable the current effect.
 
-The native workflow pins `charlesvestal/fm1-base` at revision
-`4860f8cd8ae671a8f69cccf279fbc1c2dc475680`. Foundation updates must be
-deliberately reviewed and recorded before being incorporated here.
+HOME exits the MIDI and FX pages. PLAY/STOP is reserved for transport and
+panic. OCT− and OCT+ select the lower and higher bass ranges.
 
-BoarO's exact Foundation snapshot is recorded in
-[`foundation.snapshot`](foundation.snapshot), with the adopted, omitted, and
-product-owned boundary documented in
-[`docs/foundation-conformance.md`](docs/foundation-conformance.md).
+## MIDI and arpeggiation
 
-## Required Foundation inheritance
+Press GLO to open MIDI management. The page provides receiving-channel,
+tempo, clock, rate, and pattern controls. USB and TRS MIDI are supported, and
+incoming MIDI Start, Continue, and Stop messages can control the arpeggiator.
 
-BoarO was retrofitted to the Foundation inheritance contract. Its snapshot is
-intentionally pinned and changes only through a reviewed Foundation migration.
+Press ARP to toggle the arpeggiator. It sequences the currently held keybed or
+MIDI notes using the selected pattern and timing.
 
-## Build and release
+## Installation
 
-The GitHub Actions workflow builds the native package, runs the host checks,
-validates package identity, and publishes a three-file handoff candidate:
+Use the [BoarO web installer](https://www.hazeanderson.com/boaro/install.html)
+or download a tagged package from the
+[GitHub releases page](https://github.com/BridgeTech-Agent-Lab/boaro/releases).
+Development builds are for testing; use a published release for normal
+installation.
 
-- `boaro-usb.fwsc`
-- `SHA256SUMS`
-- `README.md` with build provenance
+The complete [BoarO user manual](docs/boaro-manual.html) covers every control,
+page, MIDI behavior, effect parameter, and installation detail.
 
-Release tags use the form `boaro-v1.1.0`. Hardware flashing remains a
-separate explicit operation. The release candidate must be tested on a real
-FM-1 from stock V15 and from another firmware before Hub submission.
+## Project and licensing
 
-## Documentation
-
-- [`docs/boaro-manual.html`](docs/boaro-manual.html) — player manual;
-- [`docs/boaro-install-compatibility-matrix.md`](docs/boaro-install-compatibility-matrix.md)
-  — installation and recovery notes;
-- [`docs/boaro-hardware-flash-safety-gates.md`](docs/boaro-hardware-flash-safety-gates.md)
-  — engineering safety record;
-- [`fmhub.json`](fmhub.json) — The Firmware Hub card metadata.
-
-## License and notices
+BoarO was created by Haze Anderson under BridgeTech Dynamics and is built on
+the open-source [fm1-base project](https://github.com/charlesvestal/fm1-base)
+and the reusable FM-1 Foundation services.
 
 Project-owned source is released under the Mozilla Public License 2.0. See
-[`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
-for the upstream and component licensing boundaries.
+[`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for
+the complete licensing boundaries.
