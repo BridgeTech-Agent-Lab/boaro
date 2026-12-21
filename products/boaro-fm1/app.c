@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include "framework/arp.h"
 #include "framework/fx.h"
+#include "framework/foundation_library/bassballs.h"
+#include "framework/foundation_library/germanium_od.h"
 #include "framework/page.h"
 #include "framework/render.h"
 #include "touch.h"
@@ -38,9 +40,8 @@ typedef struct {
     uint32_t debug_audio_output_peak;
     uint32_t debug_fx_input_peak;
     uint32_t debug_fx_output_peak;
-    uint32_t bassballs_envelope;
-    int32_t bassballs_low[2];
-    int32_t bassballs_band[2];
+    FoundationLibraryGermaniumOd germanium_od;
+    FoundationLibraryBassBalls bassballs;
     int note;
     int gate;
     uint8_t held[128];
@@ -175,14 +176,14 @@ static const char *const page1_name[NE] = {"TUNE", "BEAT", "GLIDE", "B FREQ", "A
 static const char *const page2_name[NE] = {"CUTOFF", "FILTER", "B-MIX-A", "EMPHASIS", "CONTOUR", "F ATTACK", "F DECAY"};
 
 static const FmControlDescriptor germanium_od_parameters[] = {
-    {400u, "GAIN", "drive", 0, 127, 0, FM_CONTROL_EDITABLE},
-    {401u, "BIAS", "bias", 0, 127, 64, FM_CONTROL_EDITABLE},
-    {402u, "VOLTS", "supply", 0, 127, 127, FM_CONTROL_EDITABLE}
+    {400u, "GAIN", "drive", 0, 127, 110, FM_CONTROL_EDITABLE},
+    {401u, "BIAS", "bias", 0, 127, 24, FM_CONTROL_EDITABLE},
+    {402u, "VOLTS", "supply", 0, 127, 8, FM_CONTROL_EDITABLE}
 };
 
 static const FmControlDescriptor bassballs_parameters[] = {
-    {403u, "RESPONSE", "sweep range", 0, 127, 64, FM_CONTROL_EDITABLE},
-    {406u, "DIST", "distortion", 0, 1, 0, FM_CONTROL_EDITABLE}
+    {403u, "RESPONSE", "sweep range", 0, 127, 75, FM_CONTROL_EDITABLE},
+    {406u, "DIST", "distortion", 0, 1, 1, FM_CONTROL_EDITABLE}
 };
 
 static const FmFxDescriptor boaro_fx_descriptors[] = {
@@ -317,122 +318,43 @@ static uint32_t boaro_abs_sample(int32_t value)
     return value < 0 ? (uint32_t)(-(value + 1)) + 1u : (uint32_t)value;
 }
 
-/* First behavioral model of the EHX Germanium OD. This is intentionally a
- * black-box model rather than a claimed component-for-component recreation:
- * Gain increases the drive into an asymmetric germanium-like stage, Bias
- * moves its positive/negative operating limits, and Volts reduces headroom
- * from a nominal 9 V toward a starved 3 V response. */
-static int32_t germanium_od_soft_clip(int32_t sample, int32_t limit)
-{
-    uint32_t magnitude = boaro_abs_sample(sample);
-    uint32_t compressed;
-    uint32_t ceiling;
-
-    if (limit < 4000)
-        limit = 4000;
-    if (magnitude <= (uint32_t)limit)
-        return sample;
-    compressed = (uint32_t)limit + (magnitude - (uint32_t)limit) / 3u;
-    ceiling = (uint32_t)limit + (uint32_t)limit / 2u;
-    if (compressed > ceiling)
-        compressed = ceiling;
-    return sample < 0 ? -(int32_t)compressed : (int32_t)compressed;
-}
-
 static int32_t germanium_od_process(int32_t sample)
 {
-    int32_t gain = voice.fx.effects[0].values[0];
-    int32_t bias = voice.fx.effects[0].values[1];
-    int32_t volts = voice.fx.effects[0].values[2];
-    int32_t headroom = 16000 + (volts * 32000) / 127;
-    int32_t bias_shift = ((bias - 64) * headroom) / 256;
-    int32_t positive_limit = headroom + bias_shift;
-    int32_t negative_limit = headroom - bias_shift;
-    uint32_t drive_q8 = 256u + ((uint32_t)gain * 768u) / 127u;
-    int32_t driven = filter_q16_multiply(sample, drive_q8 * 256u);
+    int32_t left;
+    int32_t right;
 
     if (!voice.fx.effects[0].enabled)
         return sample;
 
-    return driven >= 0
-        ? germanium_od_soft_clip(driven, positive_limit)
-        : germanium_od_soft_clip(driven, negative_limit);
+    voice.germanium_od.gain = (uint8_t)voice.fx.effects[0].values[0];
+    voice.germanium_od.bias = (uint8_t)voice.fx.effects[0].values[1];
+    voice.germanium_od.volts = (uint8_t)voice.fx.effects[0].values[2];
+    left = boaro_clamp(sample, -BOARO_OUTPUT_INTERMEDIATE_MAX,
+                       BOARO_OUTPUT_INTERMEDIATE_MAX) * 16;
+    right = left;
+    foundation_library_germanium_od_process(
+        &voice.germanium_od, &left, &right, 1u);
+    return left / 16;
 }
 
-static int32_t bassballs_filter(int32_t sample, int32_t *low,
-                                int32_t *band, uint32_t frequency_q16,
-                                uint32_t damping_q16)
-{
-    int32_t high;
-
-    *low += filter_q16_multiply(*band, frequency_q16);
-    high = sample - *low
-        - filter_q16_multiply(*band, damping_q16);
-    *band += filter_q16_multiply(high, frequency_q16);
-    *low = boaro_clamp(*low, -BOARO_OUTPUT_INTERMEDIATE_MAX,
-                       BOARO_OUTPUT_INTERMEDIATE_MAX);
-    *band = boaro_clamp(*band, -BOARO_OUTPUT_INTERMEDIATE_MAX,
-                        BOARO_OUTPUT_INTERMEDIATE_MAX);
-    return *band;
-}
-
-/* Bass Balls-inspired twin dynamic filter. This is a compact behavioral
- * model: one response control sets the range of an input-envelope sweep that
- * drives two narrow, fixed-offset filters in the same direction. The binary
- * distortion control adds harmonic enrichment before the pair. It intentionally
- * models the musical behavior rather than copying the analog circuit component
- * by component. */
 static int32_t bassballs_process(int32_t sample)
 {
-    uint32_t response = (uint32_t)voice.fx.effects[1].values[0];
-    uint32_t distortion = (uint32_t)voice.fx.effects[1].values[1];
-    uint32_t level = boaro_abs_sample(sample) >> 3;
-    uint32_t target;
-    uint32_t sweep;
-    uint32_t frequency_a;
-    uint32_t frequency_b;
-    int32_t filtered_a;
-    int32_t filtered_b;
+    int32_t left;
+    int32_t right;
 
     if (!voice.fx.effects[1].enabled) {
-        voice.bassballs_envelope = 0u;
-        voice.bassballs_low[0] = 0;
-        voice.bassballs_low[1] = 0;
-        voice.bassballs_band[0] = 0;
-        voice.bassballs_band[1] = 0;
+        foundation_library_bassballs_reset(&voice.bassballs);
         return sample;
     }
 
-    if (level > 65535u)
-        level = 65535u;
-    target = level;
-    if (target > voice.bassballs_envelope) {
-        uint32_t difference = target - voice.bassballs_envelope;
-        uint32_t step = difference >> 6;
-        voice.bassballs_envelope += step ? step : 1u;
-    } else if (voice.bassballs_envelope > target) {
-        uint32_t difference = voice.bassballs_envelope - target;
-        uint32_t step = difference >> 9;
-        voice.bassballs_envelope -= step ? step : 1u;
-    }
-
-    if (distortion) {
-        int32_t driven = filter_q16_multiply(sample, 768u * 256u);
-        sample = germanium_od_soft_clip(driven, 26000);
-    }
-
-    sweep = (voice.bassballs_envelope * response) / 127u;
-    frequency_a = 3500u + (sweep * 30000u) / 65535u;
-    frequency_b = frequency_a + 9500u;
-    if (frequency_b > 60000u)
-        frequency_b = 60000u;
-    filtered_a = bassballs_filter(sample, &voice.bassballs_low[0],
-                                   &voice.bassballs_band[0], frequency_a,
-                                   9000u);
-    filtered_b = bassballs_filter(sample, &voice.bassballs_low[1],
-                                   &voice.bassballs_band[1], frequency_b,
-                                   9000u);
-    return (sample >> 3) + (filtered_a + filtered_b) / 2;
+    voice.bassballs.response = (uint8_t)voice.fx.effects[1].values[0];
+    voice.bassballs.distortion = (uint8_t)voice.fx.effects[1].values[1];
+    left = boaro_clamp(sample, -BOARO_OUTPUT_INTERMEDIATE_MAX,
+                       BOARO_OUTPUT_INTERMEDIATE_MAX) * 16;
+    right = left;
+    foundation_library_bassballs_process(
+        &voice.bassballs, &left, &right, 1u);
+    return left / 16;
 }
 
 static int32_t b_interval_q16(void)
@@ -1699,6 +1621,9 @@ void app_init(void)
     FmArpOutput arp_output = {boaro_arp_note, boaro_arp_silence, &voice};
 
     voice = (BoaroOscillator){0};
+    foundation_library_germanium_od_init(&voice.germanium_od,
+                                         BOARO_AUDIO_RATE);
+    foundation_library_bassballs_init(&voice.bassballs, BOARO_AUDIO_RATE);
     fm_page_controller_init(&voice.pages);
     fm_arp_init(&voice.arp, BOARO_DEFAULT_TEMPO, BOARO_CLOCK_INTERNAL,
                 BOARO_DEFAULT_CLOCK_RATE, BOARO_DEFAULT_ARP_TYPE, arp_output);

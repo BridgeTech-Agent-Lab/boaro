@@ -52,6 +52,19 @@ copyright, and license notices with any source distribution. Do not replace
 the pinned submodule with an unreviewed revision while claiming reproducible
 builds.
 
+## Foundation Library
+
+BoarO also selects the reusable Foundation Library at:
+
+- Project: [`BridgeTech-Agent-Lab/foundation-library`](https://github.com/BridgeTech-Agent-Lab/foundation-library)
+- Revision: `58dcafa76eb86a177cb38d4f496844501dc76f7c`
+- Tag: `foundation-library-v0.1.1`
+- License: MPL-2.0
+
+The selected Germanium OD and Bass Balls headers are copied into the generated
+FM-1 build tree. Preserve their SPDX notices and the Library source revision
+when redistributing a modified BoarO build.
+
 ## Components relevant to the current Foundation build
 
 The current workflow builds with `--no-ble` and does not enable Ableton Link,

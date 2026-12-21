@@ -10,6 +10,17 @@ Foundation correction or capability.
 - Commit: `29c3edb415be40c3c9dcabfcea2a5ca187130732`
 - Copied framework files are listed in `foundation.snapshot`.
 
+## Foundation Library
+
+BoarO consumes the calibrated Foundation Library effects at:
+
+- Revision: `58dcafa76eb86a177cb38d4f496844501dc76f7c`
+- Tag: `foundation-library-v0.1.1`
+- Effects: Germanium OD and Bass Balls
+
+The product keeps its own page descriptors, parameter presentation, bypass
+state, and internal-signal adapter. The Library owns the shared Q23 DSP.
+
 ## Adopted Foundation services
 
 BoarO uses the shared ARP, CC, control, credits, display, encoder, FX,
@@ -20,11 +31,11 @@ BoarO workflow.
 ## Intentionally omitted Foundation services
 
 BoarO does not currently use the shared input pump, note-ownership, LFO,
-persistence, or touch services. Its synth voice, envelope, filter, FX models,
-Pong mode, and product-specific gate behavior remain local to BoarO.
+persistence, or touch services. Its synth voice, envelope, filter, FX page
+presentation, Library signal adapter, Pong mode, and product-specific gate
+behavior remain local to BoarO.
 
 ## Product-owned extensions
 
-The dual-oscillator voice, ladder filter, Germanium OD, Bass Balls-style FX,
-Pong mode, product UI, persistence schema, and release assets are BoarO-owned
-behavior.
+The dual-oscillator voice, ladder filter, effect page UI and routing, Pong mode,
+product UI, persistence schema, and release assets are BoarO-owned behavior.

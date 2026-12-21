@@ -11,13 +11,22 @@ front of you. BoarO keeps its attention on bass—its range, its weight, its
 movement, and the character of a resonant filter—so the instrument feels quick
 to understand and rewarding to keep playing.
 
+## Required Foundation inheritance
+
+BoarO is built from the pinned FM-1 Foundation snapshot recorded in
+[`foundation.snapshot`](foundation.snapshot). The native workflow verifies
+that inheritance contract before building the product. BoarO keeps its voice,
+interface, and product behavior here while reusing the shared Foundation
+services and the pinned Foundation Library effects.
+
 ## What BoarO does well
 
 - Four bass voices: Variable, Toro, Tuba, and Bass;
 - Two oscillators with interval, mix, glide, and envelope controls;
 - A shared resonant low-pass filter with a live VCF display;
 - Live waveform and envelope displays across three performance screens;
-- Germanium Overdrive and Bass Balls-style effects, bypassed by default;
+- Foundation Library Germanium Overdrive and Bass Balls-style effects,
+  bypassed by default;
 - A built-in arpeggiator with selectable tempo, clock, rate, and pattern;
 - USB, TRS, and Bluetooth MIDI with selectable receiving channel;
 - A low-register performance range that keeps external MIDI focused on bass.
@@ -60,8 +69,9 @@ page, MIDI behavior, effect parameter, and installation detail.
 
 BoarO was created by Haze Anderson with OpenAI Codex assistance and is built on
 the open-source [fm1-base project](https://github.com/charlesvestal/fm1-base),
-created and maintained by Charles Vestal, and the reusable FM-1 Foundation
-services.
+created and maintained by Charles Vestal, the reusable FM-1 Foundation
+services, and the calibrated [Foundation Library](https://github.com/BridgeTech-Agent-Lab/foundation-library)
+effects.
 
 Project-owned source is released under the Mozilla Public License 2.0. See
 [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for

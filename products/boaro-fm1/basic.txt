@@ -419,12 +419,12 @@ expect home_led 1
 expect play_red 0
 expect fx_selected 0
 expect fx_enabled 0
-expect fx_param0 0
-expect fx_param1 64
-expect fx_param2 127
-turn K1 32
-turn K2 -16
-turn K3 -64
+expect fx_param0 110
+expect fx_param1 24
+expect fx_param2 8
+turn K1 -78
+turn K2 24
+turn K3 55
 wait 30
 expect fx_param0 32
 expect fx_param1 48
@@ -455,16 +455,18 @@ expect fx_selected 1
 expect fx_page_number 2
 expect fx_page_count 2
 expect fx_enabled 0
-expect fx_param0 64
-expect fx_param1 0
+expect fx_param0 75
+expect fx_param1 1
 expect fx_param2 0
 expect fx_param3 0
-turn K1 10
-turn K2 1
+turn K1 -1
+turn K2 -1
 turn K3 12
 turn K4 20
 wait 30
 expect fx_param0 74
+expect fx_param1 0
+turn K2 1
 expect fx_param1 1
 expect fx_param2 0
 expect fx_param3 0

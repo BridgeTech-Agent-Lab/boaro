@@ -1,9 +1,8 @@
-# BoarO Germanium OD model
+# BoarO Germanium OD integration
 
-This is the first behavioral model of the Electro-Harmonix Germanium OD. It
-is not presented as a component-level recreation of the pedal. The model is
-intended to reproduce the useful control relationships while leaving room for
-comparison against the physical reference pedal.
+BoarO uses the calibrated Germanium OD implementation from the Foundation
+Library. It is a behavioral model of the Electro-Harmonix Germanium OD, not a
+component-level recreation of the pedal.
 
 The effect is always placed after BoarO's oscillator mix and shared filter:
 
@@ -17,11 +16,10 @@ The three controls are mapped as follows:
 - **VOLTS** changes the available headroom from a nominal full-supply setting
   toward a lower, starved-voltage setting.
 
-The initial neutral state is Gain 0, Bias 64, and Volts 127. At that setting
-the model is intended to remain close to transparent for normal BoarO levels.
-The FX page exposes the controls on K1, K2, and K3; K4 is intentionally unused
-because the reference pedal has three controls.
+The current calibrated defaults are Gain 110, Bias 24, and Volts 8. The FX
+page exposes the controls on K1, K2, and K3; K4 is intentionally unused because
+the reference pedal has three controls. The canonical effect behavior and
+parameter definitions live in the pinned Foundation Library revision.
 
-This first pass should be treated as a listening prototype. The next tuning
-round should compare controlled settings on the physical pedal, especially
-Bias and low-Volts behavior, before we describe the model as faithful.
+BoarO owns the page, bypass, routing, and control presentation; the Library
+owns the DSP implementation.
