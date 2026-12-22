@@ -57,8 +57,8 @@ builds.
 BoarO also selects the reusable Foundation Library at:
 
 - Project: [`BridgeTech-Agent-Lab/foundation-library`](https://github.com/BridgeTech-Agent-Lab/foundation-library)
-- Revision: `58dcafa76eb86a177cb38d4f496844501dc76f7c`
-- Tag: `foundation-library-v0.1.1`
+- Revision: `6406621c7b11a77baeb28bceececcbe3f3942a43`
+- Baseline release: `foundation-library-v0.1.1`
 - License: MPL-2.0
 
 The selected Germanium OD and Bass Balls headers are copied into the generated

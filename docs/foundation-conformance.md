@@ -14,8 +14,8 @@ Foundation correction or capability.
 
 BoarO consumes the calibrated Foundation Library effects at:
 
-- Revision: `58dcafa76eb86a177cb38d4f496844501dc76f7c`
-- Tag: `foundation-library-v0.1.1`
+- Revision: `6406621c7b11a77baeb28bceececcbe3f3942a43`
+- Baseline release: `foundation-library-v0.1.1`
 - Effects: Germanium OD and Bass Balls
 
 The product keeps its own page descriptors, parameter presentation, bypass

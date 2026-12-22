@@ -9,6 +9,9 @@ while bringing its two effects onto the canonical Foundation Library models.
 - Bass Balls now uses the pinned Foundation Library implementation.
 - BoarO retains its product-owned effect pages, bypass state, parameter
   presentation, and post-filter routing.
+- The native workflow now pins the Foundation Library dual-lane contract and
+  shared effect-fixture revision
+  `6406621c7b11a77baeb28bceececcbe3f3942a43`.
 - Both effects remain bypassed by default.
 - The Foundation page contract remains in force: FX pages cycle with `FX`,
   `HOME` exits MIDI and FX pages, and `PLAY/STOP` remains transport/panic
