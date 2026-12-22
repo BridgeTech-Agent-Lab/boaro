@@ -22,6 +22,8 @@ on:
       - "docs/boaro-germanium-od-model.md"
       - "THIRD_PARTY_NOTICES.md"
       - "tools/check_foundation_inheritance.py"
+      - "tools/check_fmhub_metadata.py"
+      - "docs/firmware-hub-metadata-contract.md"
       - ".github/workflows/boaro-native-build.yml"
   workflow_dispatch:
 
@@ -68,6 +70,7 @@ jobs:
             --product-dir products/boaro-fm1 \
             --workflow .github/workflows/boaro-native-build.yml \
             --expected-commit "$FOUNDATION_SNAPSHOT_REF"
+          python3 tools/check_fmhub_metadata.py
 
       - name: Check out pinned Foundation Library
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
