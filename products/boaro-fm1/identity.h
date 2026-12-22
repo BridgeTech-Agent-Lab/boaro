@@ -2,4 +2,4 @@
 #pragma once
 
 /* Native development fallback; CI replaces this with the release identity. */
-#define BOARO_PACKAGE_ID "FM-1_726500"
+#define BOARO_PACKAGE_ID "FM-1_831100"
