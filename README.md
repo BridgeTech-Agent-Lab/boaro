@@ -64,6 +64,8 @@ installation.
 
 The complete [BoarO user manual](docs/boaro-manual.html) covers every control,
 page, MIDI behavior, effect parameter, and installation detail.
+The [release notes](docs/boaro-release-notes.md) summarize public and
+upcoming product changes.
 
 ## Project and licensing
 

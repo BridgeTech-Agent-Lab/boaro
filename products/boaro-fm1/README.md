@@ -27,15 +27,17 @@ persisted. During normal operation, a long press of `REC` restores Variable to
 its Bouncy Bass-derived starting state without changing the global Big Filter;
 `SAVE` remains the independent Decay toggle.
 
-The canonical release version is defined in `version.h` as `1.1.0`; the splash
-renders the full display form `VERSION: 1.1.0` in the lower-right position
+The source default version is defined in `version.h` as `1.1.0`; tagged CI
+builds replace it with the release version. The latest published release is
+`v1.1.1`, whose splash renders `VERSION: 1.1.1` in the lower-right position
 shown by `docs/ui/boaro/boaro-splash-version-position.png`.
 BoarO's community identity namespace is `FM-1_7265`: development packages
 report `FM-1_726500`, and release packages append the three two-digit version
 components. This release reports `FM-1_7265010100`; the earlier v1.0.2 package
 retains its original `FM-1_1200` identity.
-The Developer UI identifies a build as `BOARO 1.1.0 g<short-commit>`. CI
-generates that commit identity; standalone local builds use `local`.
+The Developer UI identifies a development build as `BOARO 1.1.0
+g<short-commit>`; tagged CI builds use the tagged release version. CI
+generates the commit identity; standalone local builds use `local`.
 During normal operation, holding `EDIT` for approximately 1.5 seconds opens a
 preliminary credits and notices page. `OCT-` or `OCT+` returns to Product
 Screen 1. Holding `EDIT` during power-on remains reserved for Developer UI
@@ -52,8 +54,9 @@ The full-color BoarO splash is also a 240×240 packed raster generated from
 deterministic C-header generators live in `ui/` and
 `tools/generate_boaro_ui_assets.py` / `tools/generate_boaro_splash_assets.py`.
 It is displayed once through fm1-base's `APP_SPLASH` hook for approximately
-three seconds before the Product or Developer UI starts. The `boaro-v1.1.0`
-package preserves that behavior while using the new repository identity.
+three seconds before the Product or Developer UI starts. The published
+`boaro-v1.1.1` package preserves that behavior while using the new repository
+identity.
 
 The physical control LEDs use fm1-base's multiplexed light layers. BoarO gives
 the panel and keybed a low glow, promotes active Glide, Decay, Octave, page,
@@ -65,9 +68,10 @@ The `PRESET` encoder cycles Variable, Toro, Tuba, and Bass and saves the
 selected patch. `SEL` cycles the three Product UI screens. `OCT-` selects the
 low performance range and `OCT+` selects the high performance range; they are
 an always-on pair rather than an on/off toggle. `ARP` toggles the four-pattern
-arpeggiator. `FX` opens the post-filter effects page: `SEL` cycles Germanium
+arpeggiator. `FX` opens the post-filter effects page: `FX` cycles Germanium
 Overdrive and Bass Balls, `SELECT` bypasses or enables the selected effect, and
-`PLAY/STOP` exits. Both effects default to bypassed. In Developer UI, the
+`HOME` exits. Both effects default to bypassed and use the pinned Foundation
+Library DSP models. In Developer UI, the
 diagnostic mapping retains direct B-Mix-A access on `PRESET`, while `OCT-` and
 `OCT+` retain the diagnostic preset-cycle behavior.
 
