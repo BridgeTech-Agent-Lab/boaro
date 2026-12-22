@@ -33,7 +33,7 @@ builds replace it with the release version. The latest published release is
 shown by `docs/ui/boaro/boaro-splash-version-position.png`.
 BoarO's community identity namespace is `FM-1_7265`: development packages
 report `FM-1_726500`, and release packages use the compact `major`, `minor`,
-and two-digit patch form. For example, v1.1.3 reports `FM-1_72651103`.
+and two-digit patch form. For example, v1.1.4 reports `FM-1_72651104`.
 The Developer UI identifies a development build as `BOARO 1.1.0
 g<short-commit>`; tagged CI builds use the tagged release version. CI
 generates the commit identity; standalone local builds use `local`.
