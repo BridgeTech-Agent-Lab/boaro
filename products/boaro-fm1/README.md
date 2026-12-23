@@ -68,7 +68,7 @@ selected patch. `SEL` cycles the three Product UI screens. `OCT-` selects the
 low performance range and `OCT+` selects the high performance range; they are
 an always-on pair rather than an on/off toggle. `ARP` toggles the four-pattern
 arpeggiator. `FX` opens the post-filter effects page: `FX` cycles Germanium
-Overdrive and Bass Balls, `SELECT` bypasses or enables the selected effect, and
+Discontinued OD and Baseket Balls, `SELECT` bypasses or enables the selected effect, and
 `HOME` exits. Both effects default to bypassed and use the pinned Foundation
 Library DSP models. In Developer UI, the
 diagnostic mapping retains direct B-Mix-A access on `PRESET`, while `OCT-` and

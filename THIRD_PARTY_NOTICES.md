@@ -61,7 +61,7 @@ BoarO also selects the reusable Foundation Library at:
 - Baseline release: `foundation-library-v0.1.1`
 - License: MPL-2.0
 
-The selected Germanium OD and Bass Balls headers are copied into the generated
+The selected Discontinued OD and Baseket Balls headers are copied into the generated
 FM-1 build tree. Preserve their SPDX notices and the Library source revision
 when redistributing a modified BoarO build.
 

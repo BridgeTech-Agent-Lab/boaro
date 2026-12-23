@@ -25,7 +25,7 @@ services and the pinned Foundation Library effects.
 - Two oscillators with interval, mix, glide, and envelope controls;
 - A shared resonant low-pass filter with a live VCF display;
 - Live waveform and envelope displays across three performance screens;
-- Foundation Library Germanium Overdrive and Bass Balls-style effects,
+- Foundation Library Discontinued OD and Baseket Balls-style effects,
   bypassed by default;
 - A built-in arpeggiator with selectable tempo, clock, rate, and pattern;
 - USB, TRS, and Bluetooth MIDI with selectable receiving channel;

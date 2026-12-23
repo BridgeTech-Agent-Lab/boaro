@@ -399,7 +399,7 @@ expect p_octave 0
 tap OCT-
 wait 30
 expect p_octave 0
-# The Germanium OD is a post-filter effect. FX enters and cycles its page
+# The Discontinued OD is a post-filter effect. FX enters and cycles its page
 # family, HOME exits, and K1-K3 route to Gain, Bias, and Volts.
 tap FX
 wait 30

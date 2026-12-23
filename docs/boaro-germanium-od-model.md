@@ -1,12 +1,12 @@
-# BoarO Germanium OD integration
+# BoarO Discontinued OD integration
 
-BoarO uses the calibrated Germanium OD implementation from the Foundation
-Library. It is a behavioral model of the Electro-Harmonix Germanium OD, not a
+BoarO uses the calibrated Discontinued OD implementation from the Foundation
+Library. It is a behavioral model, not a
 component-level recreation of the pedal.
 
 The effect is always placed after BoarO's oscillator mix and shared filter:
 
-`oscillators -> VCA -> shared VCF -> Germanium OD model -> master output`
+`oscillators -> VCA -> shared VCF -> Discontinued OD model -> master output`
 
 The three controls are mapped as follows:
 

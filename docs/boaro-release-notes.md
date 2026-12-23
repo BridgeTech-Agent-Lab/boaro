@@ -5,8 +5,8 @@
 This candidate keeps BoarO's player-facing behavior and control layout stable
 while bringing its two effects onto the canonical Foundation Library models.
 
-- Germanium Overdrive now uses the pinned Foundation Library implementation.
-- Bass Balls now uses the pinned Foundation Library implementation.
+- Discontinued OD now uses the pinned Foundation Library implementation.
+- Baseket Balls now uses the pinned Foundation Library implementation.
 - BoarO retains its product-owned effect pages, bypass state, parameter
   presentation, and post-filter routing.
 - The native workflow now pins the Foundation Library dual-lane contract and

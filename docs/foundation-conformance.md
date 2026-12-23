@@ -16,7 +16,7 @@ BoarO consumes the calibrated Foundation Library effects at:
 
 - Revision: `6406621c7b11a77baeb28bceececcbe3f3942a43`
 - Baseline release: `foundation-library-v0.1.1`
-- Effects: Germanium OD and Bass Balls
+- Effects: Discontinued OD and Baseket Balls
 
 The product keeps its own page descriptors, parameter presentation, bypass
 state, and internal-signal adapter. The Library owns the shared Q23 DSP.
