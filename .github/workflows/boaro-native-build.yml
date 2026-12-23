@@ -635,10 +635,10 @@ jobs:
           grep -Fq 'fm_midi_cc_route_value' boaro/framework/cc.h
           grep -Fq 'foundation_library_germanium_od_process' boaro/app.c
           grep -Fq 'FoundationLibraryGermaniumOd' boaro/app.c
-          grep -Fq 'DISC OD' boaro/app.c
+          grep -Fq 'Discontinued OD' boaro/app.c
           grep -Fq 'foundation_library_bassballs_process' boaro/app.c
           grep -Fq 'FoundationLibraryBassBalls' boaro/app.c
-          grep -Fq 'BASEKET' boaro/app.c
+          grep -Fq 'Baseket Balls' boaro/app.c
           grep -Fq 'sample = bassballs_process(sample)' boaro/app.c
           grep -Fq 'fm_fx_shell_set_enabled' boaro/app.c
           grep -Fq 'expect fx_enabled 1' boaro/tests/basic.txt

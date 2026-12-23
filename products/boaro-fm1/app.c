@@ -187,8 +187,8 @@ static const FmControlDescriptor bassballs_parameters[] = {
 };
 
 static const FmFxDescriptor boaro_fx_descriptors[] = {
-    {400u, "DISC OD", 3u, germanium_od_parameters},
-    {401u, "BASEKET", 2u, bassballs_parameters}
+    {400u, "Discontinued OD", 3u, germanium_od_parameters},
+    {401u, "Baseket Balls", 2u, bassballs_parameters}
 };
 
 static const FmPageDescriptor boaro_pages[] = {
