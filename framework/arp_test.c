@@ -37,6 +37,51 @@ static void tick_steps(FmArpeggiator *arp, unsigned count)
         fm_arp_tick(arp);
 }
 
+static int check_random_note_counts(void)
+{
+    for (unsigned count = 2u; count <= 8u; ++count) {
+        Log log = {0};
+        FmArpOutput output = {note, silence, &log};
+        FmArpeggiator random;
+
+        fm_arp_init(&random, 120u, FM_ARP_CLOCK_INTERNAL, 1u,
+                    FM_ARP_TYPE_RANDOM, output);
+        for (unsigned index = 0; index < count; ++index)
+            fm_arp_note_on(&random, (int)(60u + index));
+        fm_arp_start(&random);
+        for (unsigned index = 0; index < count * 2u - 1u; ++index)
+            tick_steps(&random, 15u);
+        if (!check(log.note_count == count * 2u,
+                   "random pattern produces the requested test steps"))
+            return 0;
+        for (unsigned index = 0; index < log.note_count; ++index)
+            if (!check(log.notes[index] >= 60 &&
+                       log.notes[index] < (int)(60u + count),
+                       "random pattern stays within held notes"))
+                return 0;
+        for (unsigned index = 1; index < log.note_count; ++index)
+            if (!check(log.notes[index] != log.notes[index - 1u],
+                       "random pattern avoids immediate repeats"))
+                return 0;
+        if (count == 2u) {
+            if (!check(log.notes[0] != log.notes[1] &&
+                       log.notes[1] != log.notes[2] &&
+                       log.notes[0] == log.notes[2],
+                       "two-note random pattern alternates by design"))
+                return 0;
+        } else if (count >= 4u) {
+            int same_cycle = 1;
+            for (unsigned index = 0; index < count; ++index)
+                if (log.notes[index] != log.notes[index + count])
+                    same_cycle = 0;
+            if (!check(!same_cycle,
+                       "random pattern avoids a short count-sized cycle"))
+                return 0;
+        }
+    }
+    return 1;
+}
+
 int main(void)
 {
     Log log = {0};
@@ -87,10 +132,23 @@ int main(void)
     fm_arp_init(&midi_keyed, 120u, FM_ARP_CLOCK_MIDI, 1u,
                 FM_ARP_TYPE_UP, midi_keyed_output);
     fm_arp_start(&midi_keyed);
-    fm_arp_retrigger_from_note(&midi_keyed);
     fm_arp_note_on(&midi_keyed, 60);
+    fm_arp_retrigger_from_note(&midi_keyed);
     if (!check(fm_arp_steps(&midi_keyed) == 0u && !midi_keyed_log.note_count,
                "MIDI clock remains transport-controlled"))
+        return 1;
+
+    FmArpeggiator quiet;
+    Log quiet_log = {0};
+    FmArpOutput quiet_output = {note, silence, &quiet_log};
+    fm_arp_init(&quiet, 120u, FM_ARP_CLOCK_INTERNAL, 1u,
+                FM_ARP_TYPE_UP, quiet_output);
+    fm_arp_start(&quiet);
+    unsigned initial_silences = quiet_log.silences;
+    fm_arp_tick_elapsed_ms(&quiet, 100u);
+    fm_arp_tick_elapsed_ms(&quiet, 100u);
+    if (!check(quiet_log.silences == initial_silences,
+               "empty ARP does not repeat silence callbacks"))
         return 1;
 
     fm_arp_init(&arp, 120u, FM_ARP_CLOCK_INTERNAL, 1u,
@@ -131,6 +189,8 @@ int main(void)
         if (!check(log.notes[i] != log.notes[i - 1u],
                    "random pattern avoids immediate repeats"))
             return 1;
+    if (!check_random_note_counts())
+        return 1;
 
     unsigned midi_start = log.note_count;
     fm_arp_stop(&arp);

@@ -1,13 +1,16 @@
 # BoarO Foundation conformance
 
 BoarO is an existing product retrofitted to the Foundation inheritance
-contract. Its snapshot remains deliberately pinned until BoarO needs another
-Foundation correction or capability.
+contract. Its snapshot advances deliberately when BoarO adopts a Foundation
+correction or capability.
 
 ## Foundation snapshot
 
 - Source: `https://github.com/BridgeTech-Agent-Lab/foundation`
-- Commit: `29c3edb415be40c3c9dcabfcea2a5ca187130732`
+- Commit: `e34e882b573d94885fe5dce50e6eef06618fb000`
+- Adopted correction: random ARP ordinal selection now uses upper PRNG state
+  bits, avoiding short four- and eight-note cycles while retaining the
+  no-immediate-repeat rule.
 - Copied framework files are listed in `foundation.snapshot`.
 
 ## Foundation Library
