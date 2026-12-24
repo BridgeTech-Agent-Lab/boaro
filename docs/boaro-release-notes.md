@@ -1,5 +1,23 @@
 # BoarO release notes
 
+## Open audio follow-up
+
+During headphone monitoring of the current BoarO build, an audible
+clipping-like transient was noticed as the resonant filter releases during
+note decay. This is an observation only; no fix is implied yet.
+
+The next controlled investigation will capture low-volume headphone and
+USB/WAV evidence and trace:
+
+- gain staging from oscillator/filter/envelope release through effects and
+  final output;
+- whether the filter release or a downstream stage creates the transient;
+- MAIN/output attenuation placement and available headroom;
+- actual FM-1 working-range and sonic-fidelity limits.
+
+No change should be accepted until the artifact is reproduced, localized, and
+checked against unclipped digital output at safe monitoring levels.
+
 ## Next release candidate
 
 This candidate keeps BoarO's player-facing behavior and control layout stable
