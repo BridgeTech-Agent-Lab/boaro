@@ -222,6 +222,24 @@ static void boaro_sync_page(uint8_t page)
 
 static void boaro_select_page(uint8_t button)
 {
+    const FmPageDescriptor *current = fm_page_find(
+        boaro_pages, BOARO_PAGE_COUNT, voice.pages.active_id);
+
+    /* Crossing into a page family always starts at that family's first page.
+     * Once inside the family, the shared router cycles its pages. This keeps
+     * FX -> GLO deterministic now that GLO owns both MIDI and MAIN. */
+    if (button == B_GLO && (!current
+        || current->family != BOARO_PAGE_FAMILY_MIDI)) {
+        voice.pages.active_id = BOARO_PAGE_MIDI;
+        boaro_sync_page(BOARO_PAGE_MIDI);
+        return;
+    }
+    if (button == B_FX && (!current
+        || current->family != BOARO_PAGE_FAMILY_FX)) {
+        voice.pages.active_id = BOARO_PAGE_FX_GERM_OD;
+        boaro_sync_page(BOARO_PAGE_FX_GERM_OD);
+        return;
+    }
     uint8_t page = fm_page_controller_select(
         &voice.pages, boaro_pages, BOARO_PAGE_COUNT, button);
     if (page != FM_PAGE_NONE)
