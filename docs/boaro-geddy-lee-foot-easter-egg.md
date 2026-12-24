@@ -14,7 +14,7 @@ The joke is a small tribute to Geddy Lee's famously expressive bass-playing
 footwork. It is intentionally an easter egg rather than a primary control or
 status indicator.
 
-## Proposed behavior
+## Implemented behavior
 
 - Trigger: long press of `GLO` during normal Product UI operation.
 - Display: one footprint, not the full two-print emoji sequence if the raster

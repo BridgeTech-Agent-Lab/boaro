@@ -16,7 +16,7 @@ states are deliberately provisional and still require final acoustic tuning.
 BoarO now also uses the reusable Foundation arpeggiator. The short `ARP`
 button press toggles it, while the MIDI page provides tempo, MIDI channel,
 clock source, rate division, and up/down/ping-pong/random pattern controls.
-GLO enters the MIDI page and remains lit; red PLAY/STOP is its exit control.
+GLO enters the global pages and remains lit; HOME exits them.
 
 BoarO now exposes the shared Foundation `MAIN` output trim as the second GLO
 page. GLO cycles between MIDI management and MAIN Output; HOME exits either
@@ -52,7 +52,7 @@ the right paddle follows the ball with fixed, intentionally easy behavior. A
 miss resets the ball to center without a score.
 
 Paddle collisions trigger a short note selected uniformly from MIDI notes
-`29..43` inclusive (F0 through G2) using the current patch. Pong consumes
+`29..43` inclusive (F1 through G2) using the current patch. Pong consumes
 physical and incoming MIDI notes while active, keeps `LFO` lit, sets PLAY/STOP's
 dedicated red indicator, and exits on a short PLAY/STOP press. It does not
 change or persist BoarO settings.
@@ -91,10 +91,11 @@ after the first R24 listening test. Variable allows edits. Tuba and Bass use
 owner-provided initial settings; their final acoustic match remains provisional
 and is guided by the reference WAVs and listening. See [BoarO preset evidence](boaro-preset-evidence.md).
 
-Fixed recall opens Page 2 so the global Big Filter is immediately visible.
-Stored synthesis controls are locked in fixed modes, while Tune, Beat, Big
-Filter, Glide, Decay, and Octave remain the approved live controls. Page
-navigation and fixed-mode control presentation remain later UI refinement.
+Fixed recall opens Product Screen 2 so the global Big Filter is immediately
+visible. Stored synthesis controls are locked in fixed modes, while Tune,
+Beat, Big Filter, Glide, Decay, and Octave remain the approved live controls.
+The current Product UI presents those states with the implemented Volume and
+Filter screen layouts.
 
 The BoarO keybed uses a fixed bass-pedal range of MIDI `17–43`, matching the
 FM-1's 27 keys. `OCT-` selects the low performance range and `OCT+` selects
@@ -108,7 +109,7 @@ boundary to C5, matching the Toro reference. It does not follow the current
 OCTAVE selection; the touch keybed continues to follow the selected LOW/HIGH
 range.
 
-## Proposed FM-1 mapping
+## Current FM-1 mapping
 
 MASTER is always the volume control. The Big Filter control is also global and
 affects every preset.
@@ -156,15 +157,16 @@ parameter.
 
 ### Buttons
 
-| FM-1 button | Proposed action |
+| FM-1 button | Action |
 | --- | --- |
 | SEL | Cycle Product UI screens; switch Developer UI diagnostic pages |
 | OCT- | Select low performance range |
 | OCT+ | Select high performance range |
 | FX | Open the reusable FX shell; remains lit while active |
 | ARP | Toggle the arpeggiator |
-| PLAY/STOP | Red exit control for MIDI, FX, Credits, and Pong pages |
-| ENV / LFO | Reserved for future features |
+| PLAY/STOP | Panic/transport control; exits Credits and Pong pages |
+| ENV | Reserved for future features |
+| LFO | Enter Pong with a long press |
 | HOME | Glide |
 | SAVE | Decay |
 
@@ -197,7 +199,8 @@ UI mode, while an `EDIT`-held boot records Developer UI mode. R32 displays a
 visible `DEV` badge when Developer UI mode is selected. Normal boot now renders
 Product Screen 1; the developer UI uses `SEL` for page navigation. In Variable
 mode it toggles Page 1 and Page 2; fixed-preset recall still opens the
-diagnostic filter page. `FX` is reserved for future DSP.
+diagnostic filter page. The normal Product UI exposes the reusable FX shell;
+Developer UI retains its diagnostic page policy.
 
 R55 implemented the first three-screen Product UI pass. R56 replaced its text
 glyphs with compact monochrome graphics: panel frames, graphical knobs,
@@ -220,9 +223,11 @@ K2/K3/K4 for Contour Attack, Contour Decay, and Contour Amount respectively.
 
 ## Product UI wireframes
 
-Conceptual placement references are stored in [`docs/ui/boaro/`](ui/boaro/).
-They are approximate wireframes, not pixel-perfect specifications; the final
-implementation must adapt them to the FM-1's 240×135 display.
+Conceptual placement references are stored in [`docs/ui/boaro/`](ui/boaro/),
+and the approved raster masters and implementation decision are recorded with
+the enhanced Product UI assets. These documents are design references rather
+than pixel-perfect runtime specifications; the firmware adapts them to the
+FM-1's display.
 
 BoarO's product palette is white on matte black, with gray borders, secondary
 labels, and disabled controls. The yellow/orange palette belongs to Killer
@@ -267,5 +272,10 @@ Before calling BoarO product-ready, host and hardware tests should cover:
 - Power-cycle persistence where specified
 - Audible comparison against the supplied reference recordings
 
-No new recordings are currently required. When evidence and circuit behavior
-disagree, use the documented circuit model and record the decision.
+The filter-release headphone anomaly investigation is closed: USB captures did
+not clip, and the reported artifact was not reproducible with the known-good
+studio headphones. The desktop headphones used in the first test are not
+approved FM-1 validation equipment. Future evidence must record the exact
+headphone model, cable, source path, and monitor level. When evidence and
+circuit behavior disagree, use the documented circuit model and record the
+decision.

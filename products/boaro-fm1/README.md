@@ -29,19 +29,21 @@ its Bouncy Bass-derived starting state without changing the global Big Filter;
 
 The source default version is defined in `version.h` as `1.1.0`; tagged CI
 builds replace it with the release version. The latest published release is
-`v1.1.1`, whose splash renders `VERSION: 1.1.1` in the lower-right position
-shown by `docs/ui/boaro/boaro-splash-version-position.png`.
+`v1.1.5`. The splash renders the tagged release version in the lower-right
+position shown by `docs/ui/boaro/boaro-splash-version-position.png`; the
+current `main` branch contains post-v1.1.5 validation work and is not itself a
+published release.
 BoarO's community identity namespace is `FM-1_8311`: development packages
 report `FM-1_831100`, and release packages use the compact `major`, `minor`,
 and two-digit patch form. For example, v1.1.4 reports `FM-1_83111104`.
 The Developer UI identifies a development build as `BOARO 1.1.0
 g<short-commit>`; tagged CI builds use the tagged release version. CI
 generates the commit identity; standalone local builds use `local`.
-During normal operation, holding `EDIT` for approximately 1.5 seconds opens a
-preliminary credits and notices page. `OCT-` or `OCT+` returns to Product
-Screen 1. Holding `EDIT` during power-on remains reserved for Developer UI
-mode. The credits page also displays the package's generated `FM-1_` identity
-in its lower-right corner.
+During normal operation, holding `EDIT` for approximately 1.5 seconds opens
+the Credits and notices page. `OCT-` or `OCT+` returns to Product Screen 1.
+Holding `EDIT` during power-on selects Developer UI mode. The Credits page
+also displays the package's generated `FM-1_` identity in its lower-right
+corner.
 Normal boot renders the Product UI, while holding `EDIT` during boot selects
 the Developer UI. Product Screens 1–3 now use the approved 240×240 raster
 mockups as their visual base. The firmware overlays live preset names, knob
@@ -54,8 +56,8 @@ deterministic C-header generators live in `ui/` and
 `tools/generate_boaro_ui_assets.py` / `tools/generate_boaro_splash_assets.py`.
 It is displayed once through fm1-base's `APP_SPLASH` hook for approximately
 three seconds before the Product or Developer UI starts. The published
-`boaro-v1.1.1` package preserves that behavior while using the new repository
-identity.
+`boaro-v1.1.5` package preserves that behavior while using the current
+repository identity.
 
 The physical control LEDs use fm1-base's multiplexed light layers. BoarO gives
 the panel and keybed a low glow, promotes active Glide, Decay, Octave, page,
@@ -67,24 +69,25 @@ The `PRESET` encoder cycles Variable, Toro, Tuba, and Bass and saves the
 selected patch. `SEL` cycles the three Product UI screens. `OCT-` selects the
 low performance range and `OCT+` selects the high performance range; they are
 an always-on pair rather than an on/off toggle. `ARP` toggles the four-pattern
-arpeggiator. `FX` opens the post-filter effects page: `FX` cycles Germanium
+arpeggiator. `FX` opens the post-filter effects page: `FX` cycles
 Discontinued OD and Baseket Balls, `SELECT` bypasses or enables the selected effect, and
 `HOME` exits. Both effects default to bypassed and use the pinned Foundation
 Library DSP models. In Developer UI, the
 diagnostic mapping retains direct B-Mix-A access on `PRESET`, while `OCT-` and
 `OCT+` retain the diagnostic preset-cycle behavior.
 
-Short-press `GLO` to open the MIDI Management page. BoarO starts on receiving
-channel 1; turn `K1` to select any channel from 1 through 16. The selected
-channel applies to USB, TRS, and Bluetooth MIDI input. Short-press `GLO` again
-to return to Product Screen 1. The selected channel is stored with BoarO
-settings.
+Short-press `GLO` to open the global pages. BoarO starts on receiving channel
+1; turn `K1` to select any channel from 1 through 16. The selected channel
+applies to USB, TRS, and Bluetooth MIDI input. Press `GLO` again to cycle to
+MAIN Output; `K1` adjusts its trim from -24 dB to 0 dB, and `HOME` exits.
+The current validation build starts MAIN at 0 dB, so start with MASTER low.
+The selected channel is stored with BoarO settings.
 
 Long-press `LFO` during normal Product UI operation to enter the Pong easter
 egg. The game uses mirrored Foot of Geddy Lee rasters as the left and right
 paddles, `PRESET` moves the left paddle, and a deliberately easy fixed-motion
 opponent controls the right paddle. Paddle hits play a random MIDI note from
-29 through 43 (F0 through G2) through the current patch. The LFO button stays
+29 through 43 (F1 through G2) through the current patch. The LFO button stays
 lit while Pong is active and PLAY/STOP glows red as the exit indicator; short-
 press PLAY/STOP to return to Product Screen 1. Pong does not alter or persist
 synth settings.
@@ -104,9 +107,9 @@ The approved enhanced Product UI masters are in
 with the 240×240 integration and palette-reduction decision recorded in
 [`docs/decisions/boaro-enhanced-product-ui.md`](../../docs/decisions/boaro-enhanced-product-ui.md).
 The conceptual Product UI wireframes are in
-[`docs/ui/boaro/`](../../docs/ui/boaro/). They define three approximate screens:
-Performance, Volume, and Filter. They are placement references for the next
-UI implementation phase, not final pixel dimensions.
+[`docs/ui/boaro/`](../../docs/ui/boaro/). They define the three implemented
+screen families: Performance, Volume, and Filter. They remain placement
+references rather than final pixel dimensions.
 
 The application source begins as a product snapshot of `foundation/`. Future
 changes must keep Foundation regression coverage and should be deliberate

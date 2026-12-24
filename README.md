@@ -25,7 +25,7 @@ services and the pinned Foundation Library effects.
 - Two oscillators with interval, mix, glide, and envelope controls;
 - A shared resonant low-pass filter with a live VCF display;
 - Live waveform and envelope displays across three performance screens;
-- Foundation Library Discontinued OD and Baseket Balls-style effects,
+- Foundation Library Discontinued OD and Baseket Balls effects,
   bypassed by default;
 - A built-in arpeggiator with selectable tempo, clock, rate, and pattern;
 - USB, TRS, and Bluetooth MIDI with selectable receiving channel;
@@ -51,9 +51,10 @@ panic. OCT− and OCT+ select the lower and higher bass ranges.
 Press GLO to open the global pages. The first page provides receiving-channel,
 tempo, clock, rate, and pattern controls. Press GLO again for MAIN output
 trim; K1 adjusts it from -24 dB to 0 dB and HOME exits. The current validation
-build starts MAIN at 0 dB so its effect can be measured directly. USB and TRS
-MIDI are supported, and incoming MIDI Start, Continue, and Stop messages can
-control the arpeggiator.
+build starts MAIN at 0 dB so its effect can be measured directly. Start with
+the MASTER control low, especially with headphones, pedals, mixers, or the
+built-in speaker. USB and TRS MIDI are supported, and incoming MIDI Start,
+Continue, and Stop messages can control the arpeggiator.
 
 Press ARP to toggle the arpeggiator. It sequences the currently held keybed or
 MIDI notes using the selected pattern and timing.
@@ -68,8 +69,9 @@ installation.
 
 The complete [BoarO user manual](docs/boaro-manual.html) covers every control,
 page, MIDI behavior, effect parameter, and installation detail.
-The [release notes](docs/boaro-release-notes.md) summarize public and
-upcoming product changes.
+The [release notes](docs/boaro-release-notes.md) summarize public and current
+development changes. The latest published release is `v1.1.5`; the current
+`main` branch may contain unreleased validation work.
 
 ## Project and licensing
 

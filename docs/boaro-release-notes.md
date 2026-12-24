@@ -1,22 +1,36 @@
 # BoarO release notes
 
-## Open audio follow-up
+## Current development status after v1.1.5
 
-During headphone monitoring of the current BoarO build, an audible
-clipping-like transient was noticed as the resonant filter releases during
-note decay. This is an observation only; no fix is implied yet.
+The latest published BoarO release is `v1.1.5`. The current `main` branch is
+the next development line and has not been assigned a release tag.
 
-The next controlled investigation will capture low-volume headphone and
-USB/WAV evidence and trace:
+Since v1.1.5, the development line has:
 
-- gain staging from oscillator/filter/envelope release through effects and
-  final output;
-- whether the filter release or a downstream stage creates the transient;
-- MAIN/output attenuation placement and available headroom;
-- actual FM-1 working-range and sonic-fidelity limits.
+- adopted the Foundation random-ARP correction for short four- and eight-note
+  patterns;
+- added the global MAIN output trim, currently starting at `0 dB` for
+  validation and adjustable down to `-24 dB`;
+- stabilized GLO navigation across MIDI Management and MAIN Output;
+- renamed the two product-visible effects to Discontinued OD and Baseket
+  Balls, while retaining their canonical Foundation Library implementations;
+- updated the BoarO page expectations and current documentation.
 
-No change should be accepted until the artifact is reproduced, localized, and
-checked against unclipped digital output at safe monitoring levels.
+These changes remain unreleased until a new release is deliberately created.
+
+## Closed headphone-output anomaly investigation
+
+An audible clipping-like transient was reported during headphone monitoring
+with MAIN at `0 dB` and MASTER fully open. USB captures did not show digital
+clipping, and the artifact could not be reproduced with the known-good studio
+headphones.
+
+The artifact was isolated to the desktop headphones used for the first test,
+which are now unsuitable for FM-1 validation. No BoarO DSP change was made.
+Future headphone tests must record the exact headphone model, cable, source
+path, and monitor level, using the known-good studio headphones as reference
+equipment.
+
 
 ## Next release candidate
 
@@ -34,12 +48,23 @@ while bringing its two effects onto the canonical Foundation Library models.
 - The Foundation page contract remains in force: FX pages cycle with `FX`,
   `HOME` exits MIDI and FX pages, and `PLAY/STOP` remains transport/panic
   rather than a page-exit control.
-- The BoarO manual is current through the v1.1.1 public release and documents
-  the current effect and page behavior.
+- The BoarO manual tracks the current development line and identifies v1.1.5
+  as the latest published release.
 
 The Foundation Library revision is pinned by the BoarO native workflow. The
 Library is the source of truth for shared effect DSP; BoarO-specific UI,
 routing, bypass behavior, and product presentation remain in this repository.
+
+## v1.1.5
+
+- Moved BoarO into the current Firmware Hub identity namespace.
+- Published the compact release identity and updated web installer assets.
+
+## v1.1.2–v1.1.4
+
+- Published the styled manual and release-aware web installer.
+- Migrated release identities to the compact Firmware Hub encoding.
+- Hardened the pinned native build and release package validation.
 
 ## v1.1.1
 
