@@ -124,3 +124,38 @@ R53 keeps the R52 shared-filter topology and remaps the visible Emphasis range
 feedback from `415040` to `351560` after R52 hardware testing found aliasing at
 the highest resonance settings. The purpose is to retain useful
 self-oscillation while moving the nonlinear loop away from its unstable edge.
+
+## Closed headphone-output anomaly investigation
+
+Status: **closed — monitoring equipment was the cause.**
+
+The owner reported audible distortion from BoarO on the FM-1 headphone output
+with MAIN at `0 dB` and the MASTER control fully open. USB captures of the
+same tests did not show digital clipping, and the reported artifact could not
+be reproduced with the reference studio headphones. The anomaly was heard
+only with the desktop headphones, which are now treated as unsuitable for FM-1
+audio validation and possibly damaged.
+
+The supplied USB recordings were:
+
+- `boaro-bass.wav`
+- `boaro-bouncy-bass.wav`
+- `boaro-toro.wav`
+- `boaro-variable-hi-resonance-cutoff-max.wav`
+
+The comparison equipment was the desktop pair identified by Amazon ASIN
+[`B08738D39L`](https://www.amazon.com/dp/B08738D39L) and the clean reference
+pair, OneOdio Pro-50, identified by ASIN
+[`B01F59T4HU`](https://www.amazon.com/dp/B01F59T4HU).
+
+None reached the digital rails. The maximum observed captured peak was about
+`0.64` full scale, leaving roughly `3.9 dB` of digital headroom. The
+high-resonance Variable recording still showed expected resonant ringing and
+contour-related spectral activity, but the alleged audible failure did not
+survive a reference-headphone comparison.
+
+This investigation produced no BoarO DSP change. Future FM-1 headphone tests
+must record the exact headphone model, cable, source path, and monitor level.
+Use the known-good studio headphones as the reference pair; do not treat the
+desktop headphones as evidence of a firmware defect unless the result is
+reproduced through another verified monitoring path.
