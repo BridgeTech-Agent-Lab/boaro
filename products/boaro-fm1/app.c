@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "framework/arp.h"
 #include "framework/fx.h"
+#include "framework/output.h"
 #include "foundation_library/bassballs.h"
 #include "foundation_library/germanium_od.h"
 #include "framework/page.h"
@@ -65,9 +66,11 @@ typedef struct {
     uint8_t product_screen;
     FmFxShell fx;
     FmPageController pages;
+    FmMainOutput main_output;
     uint8_t credits_page;
     uint8_t midi_channel;
     uint8_t midi_page;
+    uint8_t main_output_page;
     FmArpeggiator arp;
     uint16_t glo_hold_frames;
     uint8_t glo_hold_triggered;
@@ -152,8 +155,8 @@ enum { BOARO_LFO_HOLD_FRAMES = 90 };
 enum { BOARO_SOURCE_TOUCH = 1, BOARO_SOURCE_MIDI = 2, BOARO_SOURCE_PONG = 3 };
 enum { BOARO_SETTINGS_SAVE_DELAY_FRAMES = 30 };
 enum { BOARO_PONG_MIN_NOTE = 29, BOARO_PONG_MAX_NOTE = 43 };
-enum { BOARO_PAGE_MIDI = 1, BOARO_PAGE_FX_GERM_OD = 2,
-       BOARO_PAGE_FX_BASS_BALLS = 3 };
+enum { BOARO_PAGE_MIDI = 1, BOARO_PAGE_MAIN_OUTPUT = 2,
+       BOARO_PAGE_FX_GERM_OD = 3, BOARO_PAGE_FX_BASS_BALLS = 4 };
 enum { BOARO_PAGE_FAMILY_MIDI = 1, BOARO_PAGE_FAMILY_FX = 2 };
 enum { BOARO_PAGE_PERFORMANCE_BUTTONS =
        (1u << B_OCTDN) | (1u << B_OCTUP) | (1u << B_ARP) };
@@ -194,6 +197,8 @@ static const FmFxDescriptor boaro_fx_descriptors[] = {
 static const FmPageDescriptor boaro_pages[] = {
     {BOARO_PAGE_MIDI, BOARO_PAGE_FAMILY_MIDI, B_GLO, B_HOME,
      FM_PAGE_SHORT, BOARO_PAGE_PERFORMANCE_BUTTONS},
+    {BOARO_PAGE_MAIN_OUTPUT, BOARO_PAGE_FAMILY_MIDI, B_GLO, B_HOME,
+     FM_PAGE_SHORT, BOARO_PAGE_PERFORMANCE_BUTTONS},
     {BOARO_PAGE_FX_GERM_OD, BOARO_PAGE_FAMILY_FX, B_FX, B_HOME,
      FM_PAGE_SHORT, BOARO_PAGE_PERFORMANCE_BUTTONS},
     {BOARO_PAGE_FX_BASS_BALLS, BOARO_PAGE_FAMILY_FX, B_FX, B_HOME,
@@ -204,6 +209,7 @@ enum { BOARO_PAGE_COUNT = sizeof boaro_pages / sizeof boaro_pages[0] };
 static void boaro_sync_page(uint8_t page)
 {
     voice.midi_page = page == BOARO_PAGE_MIDI;
+    voice.main_output_page = page == BOARO_PAGE_MAIN_OUTPUT;
     voice.product_screen = 0u;
     if (page == BOARO_PAGE_FX_GERM_OD
         || page == BOARO_PAGE_FX_BASS_BALLS) {
@@ -1391,7 +1397,7 @@ static void boaro_update_lights(void)
         bright_buttons |= 1u << B_FX;
         if (voice.arp.active)
             bright_buttons |= 1u << B_ARP;
-    } else if (voice.midi_page) {
+    } else if (voice.midi_page || voice.main_output_page) {
         bright_buttons |= 1u << B_GLO;
         if (voice.arp.active)
             bright_buttons |= 1u << B_ARP;
@@ -1542,6 +1548,18 @@ static void drain_encoders(void)
             fm_arp_set_type(&voice.arp, type);
         return;
     }
+    if (voice.main_output_page) {
+        int32_t delta = accelerated_encoder_delta(
+            EN_K1, plat_enc(EN_K1));
+        int32_t next = (int32_t)voice.main_output.db + delta;
+
+        (void)accelerated_encoder_delta(EN_SELECT, plat_enc(EN_SELECT));
+        for (uint32_t role = EN_K2; role <= EN_K4; ++role)
+            (void)accelerated_encoder_delta(role, plat_enc((int)role));
+        if (delta)
+            fm_main_output_set_db(&voice.main_output, next);
+        return;
+    }
     if (voice.fx.active) {
         int32_t select_delta = accelerated_encoder_delta(
             EN_SELECT, plat_enc(EN_SELECT));
@@ -1624,6 +1642,10 @@ void app_init(void)
     foundation_library_germanium_od_init(&voice.germanium_od,
                                          BOARO_AUDIO_RATE);
     foundation_library_bassballs_init(&voice.bassballs, BOARO_AUDIO_RATE);
+    fm_main_output_init(&voice.main_output);
+    /* BoarO is intentionally testing the unattenuated default first. The
+     * shared service remains -24 dB by default for safer products. */
+    fm_main_output_set_db(&voice.main_output, 0);
     fm_page_controller_init(&voice.pages);
     fm_arp_init(&voice.arp, BOARO_DEFAULT_TEMPO, BOARO_CLOCK_INTERNAL,
                 BOARO_DEFAULT_CLOCK_RATE, BOARO_DEFAULT_ARP_TYPE, arp_output);
@@ -1768,6 +1790,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         sample = bassballs_process(sample);
         if (boaro_abs_sample(sample) > fx_output_peak)
             fx_output_peak = boaro_abs_sample(sample);
+        sample = fm_main_output_apply(&voice.main_output, sample);
         sample = boaro_output_sample(sample, master);
         if (boaro_abs_sample(sample) > audio_output_peak)
             audio_output_peak = boaro_abs_sample(sample);
@@ -2242,6 +2265,37 @@ static void draw_midi_page(void)
         .page_count = 0
     };
     fm_standard_render_midi(&boaro_render_ops, &model);
+}
+
+static void draw_main_output_page(void)
+{
+    char page_number[16], page_count[16], main_db[16], master[16];
+
+    boaro_page_strings(page_number, page_count);
+    boaro_int_text(voice.main_output.db, main_db);
+    boaro_int_text((int32_t)(plat_master() * 100u / 4096u), master);
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(9, 8, 222, 224, C_DIM);
+    cv_rect(11, 10, 218, 220, C_BLACK);
+    cv_text(20, 28, &FONT_B, "MAIN OUTPUT", C_HI);
+    cv_text(146, 28, &FONT_XS, page_number, C_GRAY);
+    cv_text(160, 28, &FONT_XS, "/", C_GRAY);
+    cv_text(166, 28, &FONT_XS, page_count, C_GRAY);
+    cv_text(20, 62, &FONT_XS, "MAIN dB", C_GRAY);
+    cv_text(20, 78, &FONT_B, main_db, C_HI);
+    cv_text(92, 62, &FONT_XS, "DEFAULT", C_GRAY);
+    cv_text(92, 78, &FONT_B, "0 dB", C_HI);
+    cv_text(164, 62, &FONT_XS, "MASTER", C_GRAY);
+    cv_text(164, 78, &FONT_B, master, C_HI);
+    cv_text(20, 118, &FONT_XS, "RANGE", C_GRAY);
+    cv_text(20, 134, &FONT_B, "-24..0", C_HI);
+    cv_text(92, 118, &FONT_XS, "CONTROL", C_GRAY);
+    cv_text(92, 134, &FONT_B, "K1", C_HI);
+    cv_text(164, 118, &FONT_XS, "SAFE START", C_GRAY);
+    cv_text(164, 134, &FONT_B, "LOW", C_HI);
+    cv_text(20, 176, &FONT_XS, "K1 MAIN OUTPUT TRIM", C_GRAY);
+    cv_text(20, 194, &FONT_XS, "LOWER BEFORE PLAYING", C_GRAY);
+    cv_blit(0, 0);
 }
 
 static void draw_fx_page(void)
@@ -3083,6 +3137,9 @@ static uint32_t product_ui_signature(void)
             &voice.fx, parameter)) * 16777619u;
     signature = (signature ^ (uint32_t)voice.credits_page) * 16777619u;
     signature = (signature ^ (uint32_t)voice.midi_page) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.main_output_page) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.main_output.db) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.main_output.gain_q12) * 16777619u;
     signature = (signature ^ (uint32_t)voice.geddy_foot) * 16777619u;
     signature = (signature ^ (uint32_t)voice.midi_channel) * 16777619u;
     signature = (signature ^ (uint32_t)voice.arp.tempo) * 16777619u;
@@ -3126,6 +3183,13 @@ static void draw_product_ui(void)
     if (voice.midi_page) {
         if (signature != last_signature)
             draw_midi_page();
+        last_signature = signature;
+        return;
+    }
+
+    if (voice.main_output_page) {
+        if (signature != last_signature)
+            draw_main_output_page();
         last_signature = signature;
         return;
     }
@@ -3352,6 +3416,12 @@ int app_expect(const char *what, int *got)
         *got = voice.credits_page;
     else if (same_text(what, "midi_page"))
         *got = voice.midi_page;
+    else if (same_text(what, "main_output_page"))
+        *got = voice.main_output_page;
+    else if (same_text(what, "main_db"))
+        *got = voice.main_output.db;
+    else if (same_text(what, "main_gain_q12"))
+        *got = voice.main_output.gain_q12;
     else if (same_text(what, "geddy_foot"))
         *got = voice.geddy_foot;
     else if (same_text(what, "pong"))

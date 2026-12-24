@@ -18,6 +18,13 @@ button press toggles it, while the MIDI page provides tempo, MIDI channel,
 clock source, rate division, and up/down/ping-pong/random pattern controls.
 GLO enters the MIDI page and remains lit; red PLAY/STOP is its exit control.
 
+BoarO now exposes the shared Foundation `MAIN` output trim as the second GLO
+page. GLO cycles between MIDI management and MAIN Output; HOME exits either
+page. K1 adjusts MAIN from `-24 dB` through `0 dB`. This first validation build
+uses a deliberate `0 dB` default so the hardware effect on BoarO's output can
+be measured directly; MAIN remains attenuation, not a limiter or a separate
+speaker/headphone router.
+
 Preset persistence is deliberately tied to preset changes. When the PRESET
 encoder selects a different mode, BoarO applies it immediately and schedules
 one FM-1 persistent-storage write after the encoder settles. On the next

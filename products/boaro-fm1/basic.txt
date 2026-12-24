@@ -248,9 +248,18 @@ wait 30
 expect midi_page 1
 expect midi_channel 4
 turn K1 -3
+expect midi_channel 1
 tap GLO
 wait 30
-expect midi_channel 1
+expect midi_page 0
+expect main_output_page 1
+expect main_db 0
+expect main_gain_q12 4096
+turn K1 -5
+expect main_db -5
+expect main_gain_q12 2303
+turn K1 5
+expect main_db 0
 tap HOME
 wait 30
 expect midi_page 0

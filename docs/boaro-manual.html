@@ -102,7 +102,7 @@
           <tr><td>REC, long press</td><td>Restore the Bouncy Bass-derived settings to Variable. The global Big Filter is preserved.</td></tr>
           <tr><td>LFO, long press</td><td>Enter the Pong easter egg. LFO remains lit, PRESET moves the left Foot paddle, and PLAY/STOP glows red and exits Pong.</td></tr>
           <tr><td>ARP</td><td>Toggle the arpeggiator. Hold notes, then press ARP to sequence them.</td></tr>
-          <tr><td>GLO, short press</td><td>Open the MIDI Management page. GLO remains lit; HOME exits.</td></tr>
+          <tr><td>GLO, short press</td><td>Open the global pages. GLO remains lit; press GLO again to cycle between MIDI Management and MAIN Output; HOME exits.</td></tr>
           <tr><td>FX</td><td>Open and cycle the Effects pages. FX remains lit; SELECT bypasses or enables the selected effect, HOME exits, and the page indicator shows 1/2 or 2/2.</td></tr>
           <tr><td>EDIT, long press</td><td>Open the Credits page. EDIT remains lit; PLAY/STOP exits.</td></tr>
         </tbody>
@@ -244,6 +244,23 @@
         range. Standard All Notes Off and All Sound Off controller messages
         are also handled, and the physical panic gesture is available when a
         controller misbehaves.
+      </p>
+    </section>
+
+    <section id="main-output">
+      <h2>MAIN output</h2>
+      <p>
+        Press GLO again from MIDI Management to open MAIN Output. K1 adjusts
+        the product-owned trim from -24 dB through 0 dB. This attenuation is
+        applied after BoarO's filter and effects and before the final platform
+        output scaling. It is not a limiter and does not independently route
+        or mute the speaker, headphones, USB, or external inputs.
+      </p>
+      <p>
+        The current validation build starts at 0 dB so the complete BoarO
+        signal can be measured directly. For ordinary listening, lower MAIN
+        before raising MASTER, especially with headphones, pedals, mixers, or
+        the built-in speaker.
       </p>
     </section>
 

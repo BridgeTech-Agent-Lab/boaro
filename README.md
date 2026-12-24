@@ -29,6 +29,7 @@ services and the pinned Foundation Library effects.
   bypassed by default;
 - A built-in arpeggiator with selectable tempo, clock, rate, and pattern;
 - USB, TRS, and Bluetooth MIDI with selectable receiving channel;
+- a global MAIN output trim for testing the complete product signal level;
 - A low-register performance range that keeps external MIDI focused on bass.
 
 ## Start playing
@@ -47,9 +48,12 @@ panic. OCT− and OCT+ select the lower and higher bass ranges.
 
 ## MIDI and arpeggiation
 
-Press GLO to open MIDI management. The page provides receiving-channel,
-tempo, clock, rate, and pattern controls. USB and TRS MIDI are supported, and
-incoming MIDI Start, Continue, and Stop messages can control the arpeggiator.
+Press GLO to open the global pages. The first page provides receiving-channel,
+tempo, clock, rate, and pattern controls. Press GLO again for MAIN output
+trim; K1 adjusts it from -24 dB to 0 dB and HOME exits. The current validation
+build starts MAIN at 0 dB so its effect can be measured directly. USB and TRS
+MIDI are supported, and incoming MIDI Start, Continue, and Stop messages can
+control the arpeggiator.
 
 Press ARP to toggle the arpeggiator. It sequences the currently held keybed or
 MIDI notes using the selected pattern and timing.

@@ -299,6 +299,7 @@ jobs:
           cp project/framework/cc.h fm1-base/boaro/framework/cc.h
           cp project/framework/page.h fm1-base/boaro/framework/page.h
           cp project/framework/credits.h fm1-base/boaro/framework/credits.h
+          cp project/framework/output.h fm1-base/boaro/framework/output.h
           cp project/framework/render.h fm1-base/boaro/framework/render.h
           mkdir -p fm1-base/boaro/foundation_library
           cp foundation-library/include/foundation_library/*.h \
