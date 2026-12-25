@@ -321,6 +321,7 @@ jobs:
               "description": 'description = "BoarO native product skeleton built on the FM-1 Foundation."',
               "author": 'author = "Haze Anderson"',
               "licence": 'licence = "MPL-2.0"',
+              "mirror": 'mirror = true',
               "credits": 'credits = "BoarO by Haze Anderson; development assistance by OpenAI Codex. Built on fm1-base by Charles Vestal."',
           }
           for key, replacement in updates.items():
@@ -666,6 +667,7 @@ jobs:
           grep -Fq 'Haze Anderson' boaro/fm1.toml
           grep -Fq 'OpenAI Codex' boaro/fm1.toml
           grep -Fq 'Charles Vestal' boaro/fm1.toml
+          grep -Fq 'mirror = true' boaro/fm1.toml
           grep -Fq 'boaro_ui_screen1' boaro/ui/boaro_ui_assets.h
           grep -Fq 'draw_product_raster' boaro/app.c
           grep -Fq 'draw_product_raster_waveform' boaro/app.c
