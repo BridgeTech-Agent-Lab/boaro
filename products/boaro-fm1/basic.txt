@@ -440,7 +440,7 @@ wait 30
 expect fx_param0 32
 expect fx_param1 48
 expect fx_param2 63
-tap SELECT
+tap SEL
 wait 30
 expect fx_cal_page 1
 expect fx_cal_param0 127
@@ -448,7 +448,7 @@ expect fx_sel_led 1
 turn K1 -127
 wait 30
 expect fx_cal_param0 0
-tap SELECT
+tap SEL
 wait 30
 expect fx_cal_page 1
 tap FX
@@ -486,7 +486,7 @@ expect fx_param0 75
 expect fx_param1 1
 expect fx_param2 0
 expect fx_param3 0
-tap SELECT
+tap SEL
 wait 30
 expect fx_cal_page 1
 expect fx_cal_param0 127
