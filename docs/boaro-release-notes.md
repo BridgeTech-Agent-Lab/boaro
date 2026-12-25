@@ -43,8 +43,11 @@ while bringing its two effects onto the canonical Foundation Library models.
   presentation, and post-filter routing.
 - The native workflow now pins the Foundation Library dual-lane contract and
   shared effect-fixture revision
-  `66feccfefa9e7581912906ac658fd81c5c53d5d8`.
-- The current Library revision adds calibration metadata for other effects;
+  `342ae850190bd2b9b5136d72c00cdb54dce98eec`.
+- The current Library revision adds internal MIX calibration metadata for
+  Discontinued OD and Baseket Balls. BoarO exposes those values only through
+  the volatile FX CAL page, while keeping the player-facing FX controls
+  unchanged;
   BoarO's Discontinued OD and Baseket Balls remain full-wet and retain their
   existing three-control and two-control layouts.
 - Both effects remain bypassed by default.

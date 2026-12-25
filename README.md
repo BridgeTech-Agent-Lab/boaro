@@ -27,6 +27,8 @@ services and the pinned Foundation Library effects.
 - Live waveform and envelope displays across three performance screens;
 - Foundation Library Discontinued OD and Baseket Balls effects,
   bypassed by default;
+- Internal MIX calibration trimpots for both effects, available through the
+  FX CAL page without adding player-facing controls;
 - A built-in arpeggiator with selectable tempo, clock, rate, and pattern;
 - USB, TRS, and Bluetooth MIDI with selectable receiving channel;
 - a global MAIN output trim for testing the complete product signal level;
@@ -41,7 +43,9 @@ services and the pinned Foundation Library effects.
    - Volume: oscillator mix, bass frequency, attack, sustain, and decay;
    - VCF: cutoff, emphasis, contour attack, contour decay, and contour amount.
 4. Press FX to explore the effects. Press FX again to move between effects;
-   use SELECT to bypass or enable the current effect.
+   turn SELECT to bypass or enable the current effect. Press SEL to enter the
+   selected effect's FX CAL page; HOME exits either FX view and FX returns
+   from calibration to the normal effect page.
 
 HOME exits the MIDI and FX pages. PLAY/STOP is reserved for transport and
 panic. OCT− and OCT+ select the lower and higher bass ranges.

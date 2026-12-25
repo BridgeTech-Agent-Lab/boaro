@@ -17,13 +17,20 @@ correction or capability.
 
 BoarO consumes the calibrated Foundation Library effects at:
 
-- Revision: `66feccfefa9e7581912906ac658fd81c5c53d5d8`
+- Revision: `342ae850190bd2b9b5136d72c00cdb54dce98eec`
 - Baseline release: `foundation-library-v0.1.1`
 - Effects: Discontinued OD and Baseket Balls
 
-Neither BoarO effect exposes a MIX parameter. Both are already full-wet
-processors at their product boundary, so the Library calibration/trimpot
-metadata does not change BoarO's player-facing layout or encoder mapping.
+Neither BoarO effect exposes a player-facing MIX parameter. Both are full-wet
+by default at their product boundary and now expose a volatile internal MIX
+trimpot through the standard FX CAL page. Discontinued OD and Baseket Balls
+therefore advertise SEL on their normal FX pages; the calibration value is
+not part of the player-facing parameter list or MIDI map.
+
+The FX CAL contract is deliberately product-local: SEL enters and cycles the
+selected effect's calibration pages, FX returns to that effect's normal page,
+and HOME exits the FX family from either view. Calibration values reset to
+their compiled Library defaults on boot.
 
 The product keeps its own page descriptors, parameter presentation, bypass
 state, and internal-signal adapter. The Library owns the shared Q23 DSP.

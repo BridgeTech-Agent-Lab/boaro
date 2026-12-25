@@ -71,8 +71,10 @@ low performance range and `OCT+` selects the high performance range; they are
 an always-on pair rather than an on/off toggle. `ARP` toggles the four-pattern
 arpeggiator. `FX` opens the post-filter effects page: `FX` cycles
 Discontinued OD and Baseket Balls, `SELECT` bypasses or enables the selected effect, and
-`HOME` exits. Both effects default to bypassed and use the pinned Foundation
-Library DSP models. In Developer UI, the
+`HOME` exits. Press `SEL` on either effect to open its `FX CAL` page, where K1
+adjusts the internal `MIX TRIMPOT`; `SEL` advances calibration pages, `FX`
+returns to the normal effect page, and `HOME` exits. Both effects default to
+bypassed and use the pinned Foundation Library DSP models. In Developer UI, the
 diagnostic mapping retains direct B-Mix-A access on `PRESET`, while `OCT-` and
 `OCT+` retain the diagnostic preset-cycle behavior.
 

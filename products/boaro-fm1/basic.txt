@@ -410,14 +410,14 @@ expect p_octave 0
 tap OCT-
 wait 30
 expect p_octave 0
-# The Discontinued OD is a post-filter effect. FX enters and cycles its page
-# family, HOME exits, and K1-K3 route to Gain, Bias, and Volts.
+# FX enters and cycles its page family, HOME exits, and K1-K3 route to Gain,
+# Bias, and Volts. Both Library effects expose an internal MIX calibration page.
 tap FX
 wait 30
 expect fx_page 1
 expect fx_page_number 1
 expect fx_page_count 2
-expect fx_sel_led 0
+expect fx_sel_led 1
 tap OCT+
 wait 30
 expect fx_page 1
@@ -440,6 +440,21 @@ wait 30
 expect fx_param0 32
 expect fx_param1 48
 expect fx_param2 63
+tap SELECT
+wait 30
+expect fx_cal_page 1
+expect fx_cal_param0 127
+expect fx_sel_led 1
+turn K1 -127
+wait 30
+expect fx_cal_param0 0
+tap SELECT
+wait 30
+expect fx_cal_page 1
+tap FX
+wait 30
+expect fx_cal_page 0
+expect fx_selected 0
 tap ARP
 wait 30
 expect arp_active 1
@@ -465,11 +480,22 @@ wait 30
 expect fx_selected 1
 expect fx_page_number 2
 expect fx_page_count 2
+expect fx_sel_led 1
 expect fx_enabled 0
 expect fx_param0 75
 expect fx_param1 1
 expect fx_param2 0
 expect fx_param3 0
+tap SELECT
+wait 30
+expect fx_cal_page 1
+expect fx_cal_param0 127
+turn K1 -127
+wait 30
+expect fx_cal_param0 0
+tap FX
+wait 30
+expect fx_cal_page 0
 turn K1 -1
 turn K2 -1
 turn K3 12
@@ -501,7 +527,7 @@ expect midi_page 0
 expect fx_page 1
 expect fx_page_number 1
 expect fx_page_count 2
-expect fx_sel_led 0
+expect fx_sel_led 1
 expect home_led 1
 expect play_red 0
 tap HOME
