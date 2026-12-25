@@ -321,13 +321,18 @@ jobs:
               "description": 'description = "BoarO native product skeleton built on the FM-1 Foundation."',
               "author": 'author = "Haze Anderson"',
               "licence": 'licence = "MPL-2.0"',
-              "mirror": 'mirror = true',
               "credits": 'credits = "BoarO by Haze Anderson; development assistance by OpenAI Codex. Built on fm1-base by Charles Vestal."',
           }
           for key, replacement in updates.items():
               text, count = re.subn(rf'(?m)^{re.escape(key)}\s*=.*$', replacement, text, count=1)
               if count != 1:
                   raise SystemExit(f"metadata update failed for {key}")
+          if re.search(r'(?m)^mirror\s*=', text):
+              text, count = re.subn(r'(?m)^mirror\s*=.*$', 'mirror = true', text, count=1)
+              if count != 1:
+                  raise SystemExit("mirror metadata update failed")
+          else:
+              text += "\nmirror = true\n"
           path.write_text(text)
           PY
 
