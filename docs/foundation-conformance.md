@@ -17,9 +17,13 @@ correction or capability.
 
 BoarO consumes the calibrated Foundation Library effects at:
 
-- Revision: `6406621c7b11a77baeb28bceececcbe3f3942a43`
+- Revision: `66feccfefa9e7581912906ac658fd81c5c53d5d8`
 - Baseline release: `foundation-library-v0.1.1`
 - Effects: Discontinued OD and Baseket Balls
+
+Neither BoarO effect exposes a MIX parameter. Both are already full-wet
+processors at their product boundary, so the Library calibration/trimpot
+metadata does not change BoarO's player-facing layout or encoder mapping.
 
 The product keeps its own page descriptors, parameter presentation, bypass
 state, and internal-signal adapter. The Library owns the shared Q23 DSP.

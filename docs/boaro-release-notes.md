@@ -43,7 +43,10 @@ while bringing its two effects onto the canonical Foundation Library models.
   presentation, and post-filter routing.
 - The native workflow now pins the Foundation Library dual-lane contract and
   shared effect-fixture revision
-  `6406621c7b11a77baeb28bceececcbe3f3942a43`.
+  `66feccfefa9e7581912906ac658fd81c5c53d5d8`.
+- The current Library revision adds calibration metadata for other effects;
+  BoarO's Discontinued OD and Baseket Balls remain full-wet and retain their
+  existing three-control and two-control layouts.
 - Both effects remain bypassed by default.
 - The Foundation page contract remains in force: FX pages cycle with `FX`,
   `HOME` exits MIDI and FX pages, and `PLAY/STOP` remains transport/panic
