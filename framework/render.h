@@ -267,12 +267,15 @@ static inline void fm_standard_render_fx(
                    FM_RENDER_SMALL_VALUE);
     fm_render_text(ops, 82, 72, "SELECT ON/OFF", FM_RENDER_LABEL);
     fm_render_text(ops, 8, 96, "PRESS FX TO CYCLE", FM_RENDER_LABEL);
-    for (uint32_t parameter = 0; parameter < FM_FX_PARAMETER_COUNT;
+    /* Product effects may expose fewer than four controls. Render only the
+     * declared controls so unused slots do not leave misleading "--" holes
+     * in the player-facing page. */
+    uint32_t parameter_count = model->effect
+        ? model->effect->parameter_count : 0u;
+    for (uint32_t parameter = 0; parameter < parameter_count;
          ++parameter) {
         int32_t x = 8 + (int32_t)parameter * 60;
-        const char *name = model->effect &&
-                parameter < model->effect->parameter_count
-            ? model->effect->parameters[parameter].name : "--";
+        const char *name = model->effect->parameters[parameter].name;
         fm_render_text(ops, x, 142, name, FM_RENDER_LABEL);
         fm_render_text(ops, x, 158,
                        model->parameter_values[parameter]
