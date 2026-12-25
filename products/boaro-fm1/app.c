@@ -3651,10 +3651,10 @@ int app_expect(const char *what, int *got)
     else if (what[0] == 'f' && what[1] == 'x' && what[2] == '_'
              && what[3] == 'c' && what[4] == 'a' && what[5] == 'l'
              && what[6] == '_' && what[7] == 'p' && what[8] == 'a'
-             && what[9] == 'r' && what[10] == 'a' && what[11] >= '0'
-             && what[11] <= '3' && what[12] == 0)
+             && what[9] == 'r' && what[10] == 'a' && what[11] == 'm'
+             && what[12] >= '0' && what[12] <= '3' && what[13] == 0)
         *got = boaro_fx_calibration_value(
-            voice.fx.selected, (uint8_t)(what[11] - '0'));
+            voice.fx.selected, (uint8_t)(what[12] - '0'));
     else if (same_text(what, "fx_input_peak"))
         *got = (int)voice.debug_fx_input_peak;
     else if (same_text(what, "fx_output_peak"))
