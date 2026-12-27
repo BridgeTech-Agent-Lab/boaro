@@ -783,6 +783,7 @@ jobs:
           grep -Fq 'fm_standard_render_fx' boaro/app.c
           grep -Fq 'FmFxRenderModel model' boaro/app.c
           grep -Fq 'fm_standard_render_midi' boaro/app.c
+          grep -Fq 'fm_standard_render_main_output' boaro/app.c
           grep -Fq '#include "framework/calibration.h"' boaro/app.c
           grep -Fq 'fm_standard_render_calibration' boaro/app.c
           grep -Fq 'FmMidiRenderModel model' boaro/app.c

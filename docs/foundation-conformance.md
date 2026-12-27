@@ -41,6 +41,10 @@ helpers, and standard `FX CAL` renderer. The two existing one-page MIX
 calibration views retain their behavior while no longer owning a duplicate
 calibration-page contract.
 
+The GLO family’s `MAIN OUTPUT` page also uses Foundation’s standard main-output
+renderer. Its existing `MAIN dB`, `DEFAULT`, `MASTER`, `RANGE`, `CONTROL`, and
+`SAFE START` values and K1 behavior are unchanged.
+
 ## Adopted Foundation services
 
 BoarO uses the shared ARP, CC, control, credits, display, encoder, FX,

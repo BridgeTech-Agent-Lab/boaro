@@ -2418,32 +2418,20 @@ static void draw_midi_page(void)
 static void draw_main_output_page(void)
 {
     char page_number[16], page_count[16], main_db[16], master[16];
+    FmMainOutputRenderModel model;
 
     boaro_page_strings(page_number, page_count);
     boaro_int_text(voice.main_output.db, main_db);
     boaro_int_text((int32_t)(plat_master() * 100u / 4096u), master);
-    cv_begin(240, 240, C_BLACK);
-    cv_rect(9, 8, 222, 224, C_DIM);
-    cv_rect(11, 10, 218, 220, C_BLACK);
-    cv_text(20, 28, &FONT_B, "MAIN OUTPUT", C_HI);
-    cv_text(146, 28, &FONT_XS, page_number, C_GRAY);
-    cv_text(160, 28, &FONT_XS, "/", C_GRAY);
-    cv_text(166, 28, &FONT_XS, page_count, C_GRAY);
-    cv_text(20, 62, &FONT_XS, "MAIN dB", C_GRAY);
-    cv_text(20, 78, &FONT_B, main_db, C_HI);
-    cv_text(92, 62, &FONT_XS, "DEFAULT", C_GRAY);
-    cv_text(92, 78, &FONT_B, "0 dB", C_HI);
-    cv_text(164, 62, &FONT_XS, "MASTER", C_GRAY);
-    cv_text(164, 78, &FONT_B, master, C_HI);
-    cv_text(20, 118, &FONT_XS, "RANGE", C_GRAY);
-    cv_text(20, 134, &FONT_B, "-24..0", C_HI);
-    cv_text(92, 118, &FONT_XS, "CONTROL", C_GRAY);
-    cv_text(92, 134, &FONT_B, "K1", C_HI);
-    cv_text(164, 118, &FONT_XS, "SAFE START", C_GRAY);
-    cv_text(164, 134, &FONT_B, "LOW", C_HI);
-    cv_text(20, 176, &FONT_XS, "K1 MAIN OUTPUT TRIM", C_GRAY);
-    cv_text(20, 194, &FONT_XS, "LOWER BEFORE PLAYING", C_GRAY);
-    cv_blit(0, 0);
+    model.main_db = main_db;
+    model.default_db = "0 dB";
+    model.master = master;
+    model.range = "-24..0";
+    model.control = "K1";
+    model.safe_start = "LOW";
+    model.page_number = page_number;
+    model.page_count = page_count;
+    fm_standard_render_main_output(&boaro_render_ops, &model);
 }
 
 static void draw_fx_page(void)
