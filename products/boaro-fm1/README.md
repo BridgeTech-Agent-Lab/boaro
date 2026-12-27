@@ -74,12 +74,9 @@ Discontinued OD and Baseket Balls, `SELECT` bypasses or enables the selected eff
 `HOME` exits. Press `SEL` on either effect to open its `FX CAL` page, where K1
 adjusts the internal `MIX TRIMPOT`; `SEL` advances calibration pages, `FX`
 returns to the normal effect page, and `HOME` exits. Both effects default to
-bypassed and use the pinned Foundation Library DSP models. Holding `EDIT` during
-boot selects the Foundation DEV contract: the first two pages show identity and
-current input, `SEL` then opens BoarO's two diagnostic pages, and a short `HOME`
-press returns to Product UI. `FX` is isolated while DEV is active. `OCT-` and
-`OCT+` report the standard diagnostic octave on every DEV page; on BoarO's two
-product diagnostic pages they also retain the mode-cycle extension.
+bypassed and use the pinned Foundation Library DSP models. In Developer UI, the
+diagnostic mapping retains direct B-Mix-A access on `PRESET`, while `OCT-` and
+`OCT+` retain the diagnostic preset-cycle behavior.
 
 Short-press `GLO` to open the global pages. BoarO starts on receiving channel
 1; turn `K1` to select any channel from 1 through 16. The selected channel

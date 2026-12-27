@@ -4,7 +4,6 @@
 #include <stddef.h>
 #include "framework/arp.h"
 #include "framework/calibration.h"
-#include "framework/dev.h"
 #include "framework/fx.h"
 #include "framework/output.h"
 #include "foundation_library/bassballs.h"
@@ -109,8 +108,6 @@ typedef struct {
     uint16_t edit_hold_frames;
     uint8_t edit_hold_triggered;
     uint8_t developer_ui;
-    FmDevState dev;
-    FmNoteTracker dev_notes;
     uint8_t boot_sampled;
     uint8_t waveform[BOARO_WAVEFORM_POINTS];
     uint8_t waveform_write;
@@ -159,9 +156,6 @@ enum { BOARO_PLAY_HOLD_FRAMES = 90 };
 enum { BOARO_REC_HOLD_FRAMES = 90 };
 enum { BOARO_LFO_HOLD_FRAMES = 90 };
 enum { BOARO_SOURCE_TOUCH = 1, BOARO_SOURCE_MIDI = 2, BOARO_SOURCE_PONG = 3 };
-enum { BOARO_DEV_PAGE_PITCH = FM_DEV_PAGE_COUNT,
-       BOARO_DEV_PAGE_FILTER = FM_DEV_PAGE_COUNT + 1u,
-       BOARO_DEV_PAGE_COUNT = FM_DEV_PAGE_COUNT + 2u };
 enum { BOARO_SETTINGS_SAVE_DELAY_FRAMES = 30 };
 enum { BOARO_PONG_MIN_NOTE = 29, BOARO_PONG_MAX_NOTE = 43 };
 enum { BOARO_PAGE_MIDI = 1, BOARO_PAGE_MAIN_OUTPUT = 2,
@@ -967,17 +961,6 @@ static void note_event(int on, int note, uint8_t source)
     if (note < 0 || note > 127)
         return;
 
-    if (source == BOARO_SOURCE_TOUCH || source == BOARO_SOURCE_MIDI) {
-        uint8_t dev_source = source == BOARO_SOURCE_TOUCH
-            ? FM_NOTE_SOURCE_KEYBED : FM_NOTE_SOURCE_MIDI;
-        if (on)
-            fm_note_tracker_on(&voice.dev_notes, dev_source, (uint8_t)note);
-        else
-            fm_note_tracker_off(&voice.dev_notes, dev_source, (uint8_t)note);
-        fm_dev_note_event(&voice.dev, &voice.dev_notes, dev_source, on,
-                          (uint8_t)note);
-    }
-
     if (on) {
         int was_gate = voice.gate;
         int was_releasing = voice.envelope_stage == BOARO_ENV_DECAY_RELEASE;
@@ -1075,8 +1058,6 @@ static void panic_all_notes(void)
     voice.envelope_stage = BOARO_ENV_IDLE;
     voice.filter_envelope = 0;
     voice.filter_stage = BOARO_FILTER_IDLE;
-    fm_note_tracker_panic(&voice.dev_notes);
-    fm_dev_clear_note(&voice.dev);
     voice.touch_keys = touch_keys();
     for (uint32_t note = 0; note < 128u; ++note) {
         voice.midi_held[note] = 0;
@@ -1260,21 +1241,8 @@ static void drain_touch(void)
 
 static void boaro_handle_octave_buttons(uint32_t pressed)
 {
-    if (voice.developer_ui) {
-        if (pressed & (1u << B_OCTDN))
-            fm_dev_set_octave(&voice.dev, -1);
-        if (pressed & (1u << B_OCTUP))
-            fm_dev_set_octave(&voice.dev, 1);
-        /* BoarO's diagnostic extension retains its existing mode selector;
-         * the shared octave diagnostic remains available on every DEV page. */
-        if (voice.dev.page >= BOARO_DEV_PAGE_PITCH) {
-            if (pressed & (1u << B_OCTDN))
-                cycle_mode_steps(-1);
-            if (pressed & (1u << B_OCTUP))
-                cycle_mode_steps(1);
-        }
+    if (voice.developer_ui)
         return;
-    }
     if (pressed & (1u << B_OCTDN))
         voice.performance_octave = 0u;
     if (pressed & (1u << B_OCTUP))
@@ -1332,25 +1300,6 @@ static void drain_buttons(void)
         } else {
             voice.lfo_hold_frames = 0;
             voice.lfo_hold_triggered = 0;
-        }
-        voice.buttons = buttons;
-        return;
-    }
-
-    /* DEV is a complete modal diagnostic surface. Do not let HOME, FX, GLO,
-     * ARP, or product controls fall through into their normal handlers. */
-    if (voice.developer_ui) {
-        if (pressed & (1u << B_HOME)) {
-            voice.developer_ui = 0u;
-            voice.buttons = buttons;
-            return;
-        }
-        if (pressed & (1u << B_SEL)) {
-            uint8_t page = fm_dev_next_page(&voice.dev);
-            if (page == BOARO_DEV_PAGE_PITCH)
-                voice.page = BOARO_PAGE_PITCH;
-            else if (page == BOARO_DEV_PAGE_FILTER)
-                voice.page = BOARO_PAGE_FILTER;
         }
         voice.buttons = buttons;
         return;
@@ -1506,8 +1455,17 @@ static void drain_buttons(void)
         voice.rec_hold_triggered = 0;
     }
 
-    /* SEL cycles the visible Product UI pages. DEV owns SEL in its modal
-     * branch above; it never reaches this product-page handler. */
+    if (voice.developer_ui) {
+        if (pressed & (1u << B_OCTDN))
+            cycle_mode_steps(-1);
+        if (pressed & (1u << B_OCTUP))
+            cycle_mode_steps(1);
+    }
+
+    /* SEL cycles the visible UI pages. In Developer UI it switches the two
+     * diagnostic pages; in normal UI it advances the three product screens. */
+    if (voice.developer_ui && (pressed & (1u << B_SEL)))
+        voice.page ^= 1u;
     if ((pressed & (1u << B_SEL)) && !voice.developer_ui)
         voice.product_screen = (voice.product_screen + 1u) % 3u;
     if (pressed & (1u << B_HOME))
@@ -1540,16 +1498,7 @@ static void boaro_update_lights(void)
     uint32_t bright_buttons = voice.buttons;
     uint32_t bright_keys = voice.touch_keys;
 
-    if (voice.developer_ui) {
-        /* DEV owns its complete LED state. HOME is the exit affordance and
-         * FX is intentionally dark because it is consumed by the modal. */
-        bright_buttons = (1u << B_EDIT) | (1u << B_HOME) | (1u << B_SEL);
-        if (voice.dev.octave > voice.dev.octave_min)
-            bright_buttons |= 1u << B_OCTDN;
-        if (voice.dev.octave < voice.dev.octave_max)
-            bright_buttons |= 1u << B_OCTUP;
-        bright_keys = 0u;
-    } else if (voice.pong_active) {
+    if (voice.pong_active) {
         /* PLAY/STOP's dedicated red LED is the Pong exit cue. */
         bright_buttons |= 1u << B_LFO;
         bright_buttons |= 1u << B_PLAY;
@@ -1582,7 +1531,7 @@ static void boaro_update_lights(void)
             bright_buttons |= 1u << B_ARP;
     }
 
-    if (!voice.developer_ui && voice.pages.active_id != FM_PAGE_NONE)
+    if (voice.pages.active_id != FM_PAGE_NONE)
         bright_buttons = fm_page_controller_led_buttons(
             &voice.pages, boaro_pages, BOARO_PAGE_COUNT, bright_buttons);
     if (voice.credits_page)
@@ -1593,7 +1542,7 @@ static void boaro_update_lights(void)
 
     /* MIDI notes can illuminate their corresponding physical key when they
      * fall inside the currently selected performance octave. */
-    if (!voice.developer_ui && voice.gate && voice.note >= base_note
+    if (voice.gate && voice.note >= base_note
         && voice.note < base_note + NKEYS)
         bright_keys |= 1u << (voice.note - base_note);
 
@@ -1824,10 +1773,6 @@ void app_init(void)
     FmArpOutput arp_output = {boaro_arp_note, boaro_arp_silence, &voice};
 
     voice = (BoaroOscillator){0};
-    fm_dev_init(&voice.dev, BOARO_DEV_PAGE_COUNT,
-                FM_DEV_CAP_MIDI | FM_DEV_CAP_KEYBED | FM_DEV_CAP_OCTAVE,
-                0, 1, 0);
-    fm_note_tracker_init(&voice.dev_notes);
     fm_calibration_init(&voice.fx_calibration);
     foundation_library_germanium_od_init(&voice.germanium_od,
                                          BOARO_AUDIO_RATE);
@@ -3458,54 +3403,10 @@ static void draw_product_ui(void)
     cv_blit(0, 0);
 }
 
-static void draw_standard_developer_ui(void)
-{
-    static const char *const note_names[] = {
-        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
-    };
-    char note_value[8], note_name[8], held[8], octave[8];
-    char page_number[8], page_count[8];
-    const char *note = "--";
-    const char *name = "--";
-    const char *source = "--";
-
-    if (voice.dev.note >= 0) {
-        boaro_int_text(voice.dev.note, note_value);
-        boaro_int_text(voice.dev.note / 12 - 1, note_name);
-        /* Keep the note spelling compact for the standard Foundation page. */
-        if (note_names[voice.dev.note % 12][1] == '#') {
-            note_name[0] = note_names[voice.dev.note % 12][0];
-            note_name[1] = '#';
-            boaro_int_text(voice.dev.note / 12 - 1, note_name + 2);
-        } else {
-            note_name[0] = note_names[voice.dev.note % 12][0];
-            boaro_int_text(voice.dev.note / 12 - 1, note_name + 1);
-        }
-        note = note_value;
-        name = note_name;
-    }
-    if (voice.dev.note_source == FM_NOTE_SOURCE_KEYBED)
-        source = "KEYBED";
-    else if (voice.dev.note_source == FM_NOTE_SOURCE_MIDI)
-        source = "MIDI";
-    boaro_int_text((int32_t)voice.dev_notes.held_count, held);
-    boaro_int_text(voice.dev.octave, octave);
-    boaro_int_text((int32_t)voice.dev.page + 1, page_number);
-    boaro_int_text((int32_t)voice.dev.page_count, page_count);
-
-    FmDevRenderModel model = {
-        voice.dev.page, voice.dev.capabilities,
-        BOARO_VERSION_DISPLAY, boaro_build_id, BOARO_PACKAGE_ID,
-        note, name, source, voice.dev.gate ? "ACTIVE" : "IDLE", held,
-        octave, page_number, page_count
-    };
-    fm_standard_render_dev(&boaro_render_ops, &model);
-}
-
 static void draw_developer_ui(void)
 {
     char value[16];
-    int32_t note = voice.dev.note;
+    int32_t note = voice.note;
     uint32_t master = plat_master() * 100u / 4096u;
     const char *const *encoder_name = voice.page == BOARO_PAGE_PITCH ? page1_name : page2_name;
 
@@ -3601,12 +3502,9 @@ void app_frame(void)
     update_pong();
     drain_deferred_settings_save();
     boaro_update_lights();
-    if (voice.developer_ui) {
-        if (voice.dev.page < FM_DEV_PAGE_COUNT)
-            draw_standard_developer_ui();
-        else
-            draw_developer_ui();
-    } else
+    if (voice.developer_ui)
+        draw_developer_ui();
+    else
         draw_product_ui();
 }
 void app_input_only(void) {}
@@ -3628,14 +3526,12 @@ int app_expect(const char *what, int *got)
     else if (same_text(what, "held"))
         *got = (int)voice.held_count;
     else if (same_text(what, "octave"))
-        *got = voice.developer_ui ? (int)voice.dev.octave
-                                  : (int)voice.performance_octave;
+        *got = (int)voice.performance_octave;
     else if (what[0] == 'e' && what[1] == 'n' && what[2] == 'c' && what[3] >= '0' && what[3] <= '6'
              && what[4] == 0)
         *got = voice.encoders[what[3] - '0'];
     else if (same_text(what, "page"))
-        *got = voice.developer_ui && voice.dev.page < FM_DEV_PAGE_COUNT
-            ? (int)voice.dev.page + 1 : (int)voice.page + 1;
+        *got = (int)voice.page + 1;
     else if (same_text(what, "mode"))
         *got = voice.mode;
     else if (same_text(what, "glide"))
@@ -3687,12 +3583,6 @@ int app_expect(const char *what, int *got)
         *got = 5;
     else if (same_text(what, "dev_ui"))
         *got = voice.developer_ui;
-    else if (same_text(what, "dev_page"))
-        *got = (int)voice.dev.page + 1;
-    else if (same_text(what, "dev_page_count"))
-        *got = (int)voice.dev.page_count;
-    else if (same_text(what, "dev_octave"))
-        *got = (int)voice.dev.octave;
     else if (same_text(what, "product_screen"))
         *got = voice.product_screen;
     else if (same_text(what, "credits_page"))

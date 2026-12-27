@@ -21,18 +21,9 @@ expect dev_ui 1
 expect product_screen 0
 tap SEL
 wait 30
-expect dev_page 2
 expect page 2
 expect product_screen 0
 shot boaro-dev-boot.png
-tap FX
-wait 30
-expect dev_ui 1
-expect fx_page 0
-expect home_led 1
-tap HOME
-wait 30
-expect dev_ui 0
 release EDIT
 reboot
 wait 30
@@ -570,13 +561,6 @@ wait 30
 expect beat_bp 50
 tap SEL
 wait 30
-expect dev_page 2
-tap SEL
-wait 30
-expect dev_page 3
-tap SEL
-wait 30
-expect dev_page 4
 expect page 2
 tap OCT+
 wait 30
@@ -619,10 +603,6 @@ expect page 1
 expect mode 0
 expect amp_decay 23
 expect para3 3
-
-tap HOME
-wait 30
-expect dev_ui 0
 tap HOME
 wait 30
 expect glide 1
@@ -666,17 +646,74 @@ expect note 17
 key 0 up
 wait 100
 expect note -1
+turn K3 -127
+turn K4 -64
+turn K2 5
+turn K3 10
+turn K4 10
+wait 30
+expect amp_attack 5
+expect amp_sustain 10
+expect amp_decay 10
+turn K1 -35
+wait 30
+expect b_interval 1
+turn K1 -32
+wait 30
+expect b_interval -4
+turn K1 64
+wait 30
+expect b_interval 6
+turn K1 63
+wait 30
+expect b_interval 26
+midi 90 37 64
+wait 100
+expect note 55
+wav boaro-high-note.wav
+wait 200
+wavstop
+
+midi 80 37 00
+wait 100
+expect note -1
+
+tap SEL
+wait 30
+expect page 2
+turn K1 5
+turn K2 5
+turn K3 5
+turn K4 5
+wait 30
+expect para3 56
+expect para4 127
+expect para5 69
+expect para6 5
+
+turn K2 -5
+turn K3 100
+tap ENV
+wait 30
+wav boaro-a-envelope.wav
+midi 90 24 64
+wait 150
+midi 80 24 00
+wait 150
+wavstop
+
+tap LFO
+wait 30
+wav boaro-b-envelope.wav
+midi 90 24 64
+wait 150
+midi 80 24 00
+wait 150
+wavstop
 
 # Preset changes are BoarO's persistence boundary. Save a known Variable
 # cutoff, select Toro, verify Toro survives reboot, then return to Variable and
 # verify the working value survives a second reboot.
-# Establish the Variable baseline explicitly before testing persistence. The
-# preceding product tests are intentionally independent of the saved preset.
-press REC
-wait 1600
-expect mode 0
-release REC
-wait 600
 release EDIT
 reboot
 wait 30
@@ -713,101 +750,13 @@ expect dev_ui 1
 expect mode 0
 tap SEL
 wait 30
-tap SEL
-wait 30
-tap SEL
-wait 30
-expect dev_page 4
 expect page 2
 expect para0 17
 expect para1 127
-
 reboot
 wait 30
 tap SEL
 wait 30
-tap SEL
-wait 30
-tap SEL
-wait 30
-expect dev_page 4
 expect page 2
 expect para0 17
 expect para1 127
-
-# Product-specific diagnostic pages run after the persistence checks, in a
-# fresh DEV state whose product values are now explicitly known. This keeps
-# the DEV migration test deterministic without changing BoarO behavior.
-tap SEL
-wait 30
-tap SEL
-wait 30
-tap SEL
-wait 30
-expect dev_page 3
-expect page 1
-turn K3 -127
-turn K4 -64
-turn K2 5
-turn K3 10
-turn K4 10
-wait 30
-expect amp_attack 5
-expect amp_sustain 10
-expect amp_decay 10
-turn K1 -35
-wait 30
-expect b_interval 1
-turn K1 -32
-wait 30
-expect b_interval -4
-turn K1 64
-wait 30
-expect b_interval 6
-turn K1 63
-wait 30
-expect b_interval 26
-midi 90 37 64
-wait 100
-expect note 55
-wav boaro-high-note.wav
-wait 200
-wavstop
-
-midi 80 37 00
-wait 100
-expect note -1
-
-tap SEL
-wait 30
-expect dev_page 4
-expect page 2
-turn K1 5
-turn K2 5
-turn K3 5
-turn K4 5
-wait 30
-expect para3 56
-expect para4 127
-expect para5 69
-expect para6 5
-
-turn K2 -5
-turn K3 100
-tap ENV
-wait 30
-wav boaro-a-envelope.wav
-midi 90 24 64
-wait 150
-midi 80 24 00
-wait 150
-wavstop
-
-tap LFO
-wait 30
-wav boaro-b-envelope.wav
-midi 90 24 64
-wait 150
-midi 80 24 00
-wait 150
-wavstop
