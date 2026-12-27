@@ -21,9 +21,18 @@ expect dev_ui 1
 expect product_screen 0
 tap SEL
 wait 30
+expect dev_page 2
 expect page 2
 expect product_screen 0
 shot boaro-dev-boot.png
+tap FX
+wait 30
+expect dev_ui 1
+expect fx_page 0
+expect home_led 1
+tap HOME
+wait 30
+expect dev_ui 0
 release EDIT
 reboot
 wait 30
@@ -561,7 +570,14 @@ wait 30
 expect beat_bp 50
 tap SEL
 wait 30
-expect page 2
+expect dev_page 2
+tap SEL
+wait 30
+expect dev_page 3
+tap SEL
+wait 30
+expect dev_page 4
+expect page 1
 tap OCT+
 wait 30
 expect mode 1
@@ -603,6 +619,9 @@ expect page 1
 expect mode 0
 expect amp_decay 23
 expect para3 3
+tap HOME
+wait 30
+expect dev_ui 0
 tap HOME
 wait 30
 expect glide 1
@@ -750,13 +769,23 @@ expect dev_ui 1
 expect mode 0
 tap SEL
 wait 30
-expect page 2
+tap SEL
+wait 30
+tap SEL
+wait 30
+expect dev_page 4
+expect page 1
 expect para0 17
 expect para1 127
 reboot
 wait 30
 tap SEL
 wait 30
-expect page 2
+tap SEL
+wait 30
+tap SEL
+wait 30
+expect dev_page 4
+expect page 1
 expect para0 17
 expect para1 127

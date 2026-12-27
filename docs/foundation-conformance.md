@@ -7,10 +7,10 @@ correction or capability.
 ## Foundation snapshot
 
 - Source: `https://github.com/BridgeTech-Agent-Lab/foundation`
-- Commit: `f26c70972c23e23af5012a48b2524f11910edb70`
-- Adopted correction: random ARP ordinal selection now uses upper PRNG state
-  bits, avoiding short four- and eight-note cycles while retaining the
-  no-immediate-repeat rule.
+- Commit: `b40e11b90cb13dc600ab1cd3eeccecc869b52ea2`
+- Adopted correction: the shared Foundation DEV contract now provides
+  capability-aware identity/current-input pages and deterministic page and
+  octave behavior.
 - Copied framework files are listed in `foundation.snapshot`.
 
 ## Foundation Library
@@ -47,10 +47,17 @@ renderer. Its existing `MAIN dB`, `DEFAULT`, `MASTER`, `RANGE`, `CONTROL`, and
 
 ## Adopted Foundation services
 
-BoarO uses the shared ARP, CC, control, credits, display, encoder, FX,
-gesture, instrument, LED, MIDI, page, and renderer services. The elapsed-time
+BoarO uses the shared ARP, CC, control, credits, DEV, display, encoder, FX,
+gesture, instrument, LED, MIDI, note, page, and renderer services. The elapsed-time
 ARP behavior and BoarO's product audio/interaction policy remain tested in the
 BoarO workflow.
+
+BoarO declares MIDI, keybed, and octave capabilities for the standard DEV
+contract. DEV is modal: HOME exits to Product UI, SEL cycles the two shared
+Foundation pages followed by BoarO's two diagnostic extension pages, and FX
+does not leak into the normal FX router while DEV is active. The shared pages
+show Foundation identity and current-input diagnostics; the extension pages
+retain BoarO's mode, encoder, envelope, filter, and audio diagnostics.
 
 ## Intentionally omitted Foundation services
 
