@@ -619,62 +619,10 @@ expect page 1
 expect mode 0
 expect amp_decay 23
 expect para3 3
-tap HOME
-wait 30
-expect dev_ui 0
-tap HOME
-wait 30
-expect glide 1
-midi 90 24 64
-wait 20
-expect gliding 0
-midi 90 2B 64
-wait 10
-expect gliding 1
-wait 300
-expect gliding 0
-midi 80 2B 00
-wait 10
-expect gliding 1
-wait 300
-midi 80 24 00
-wait 20
-expect gliding 0
-midi 90 24 64
-wait 20
-midi 80 24 00
-wait 10
-midi 90 2B 64
-wait 10
-expect gliding 1
-wait 300
-midi 80 2B 00
-wait 20
-tap SAVE
-wait 30
-expect decay 1
-midi 90 24 64
-wait 20
-expect env_stage 2
-midi 80 24 00
-wait 20
-expect env_stage 3
-key 0 down 100 0
-wait 100
-expect note 17
-key 0 up
-wait 100
-expect note -1
-press EDIT
-reboot
-wait 30
-expect dev_ui 1
-tap SEL
-wait 30
-tap SEL
-wait 30
-expect dev_page 3
-expect page 1
+
+# Complete BoarO's product-specific diagnostic pages in the same DEV session.
+# Rebooting here would reload persisted product state and make these diagnostic
+# expectations depend on the previous settings test rather than on DEV entry.
 turn K3 -127
 turn K4 -64
 turn K2 5
@@ -739,6 +687,53 @@ wait 150
 midi 80 24 00
 wait 150
 wavstop
+
+tap HOME
+wait 30
+expect dev_ui 0
+tap HOME
+wait 30
+expect glide 1
+midi 90 24 64
+wait 20
+expect gliding 0
+midi 90 2B 64
+wait 10
+expect gliding 1
+wait 300
+expect gliding 0
+midi 80 2B 00
+wait 10
+expect gliding 1
+wait 300
+midi 80 24 00
+wait 20
+expect gliding 0
+midi 90 24 64
+wait 20
+midi 80 24 00
+wait 10
+midi 90 2B 64
+wait 10
+expect gliding 1
+wait 300
+midi 80 2B 00
+wait 20
+tap SAVE
+wait 30
+expect decay 1
+midi 90 24 64
+wait 20
+expect env_stage 2
+midi 80 24 00
+wait 20
+expect env_stage 3
+key 0 down 100 0
+wait 100
+expect note 17
+key 0 up
+wait 100
+expect note -1
 
 # Preset changes are BoarO's persistence boundary. Save a known Variable
 # cutoff, select Toro, verify Toro survives reboot, then return to Variable and
