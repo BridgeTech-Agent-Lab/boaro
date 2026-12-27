@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include "framework/arp.h"
+#include "framework/calibration.h"
 #include "framework/fx.h"
 #include "framework/output.h"
 #include "foundation_library/bassballs.h"
@@ -65,7 +66,7 @@ typedef struct {
     uint8_t performance_octave;
     uint8_t product_screen;
     FmFxShell fx;
-    uint8_t fx_calibration_page;
+    FmCalibrationState fx_calibration;
     int32_t fx_calibration_values[2][FOUNDATION_LIBRARY_MAX_CALIBRATION_PARAMETERS];
     FmPageController pages;
     FmMainOutput main_output;
@@ -216,6 +217,41 @@ static uint8_t boaro_fx_calibration_count(uint8_t selected)
     return calibration ? calibration->parameter_count : 0u;
 }
 
+/* Translate Foundation Library metadata into Foundation's product-neutral
+ * calibration descriptor. The stored values remain BoarO-owned. */
+static FmCalibrationDescriptor boaro_calibration_descriptor;
+static FmCalibrationParameter boaro_calibration_parameters[
+    FM_CALIBRATION_MAX_PARAMETERS];
+
+static const FmCalibrationDescriptor *boaro_calibration_for_selected(
+    uint8_t selected)
+{
+    const FoundationLibraryCalibrationDescriptor *source =
+        boaro_fx_calibration(selected);
+    uint32_t count;
+
+    boaro_calibration_descriptor.parameter_count = 0u;
+    boaro_calibration_descriptor.parameters = 0;
+    if (!source || !source->parameters)
+        return &boaro_calibration_descriptor;
+    count = source->parameter_count;
+    if (count > FM_CALIBRATION_MAX_PARAMETERS)
+        count = FM_CALIBRATION_MAX_PARAMETERS;
+    for (uint32_t index = 0u; index < count; ++index) {
+        const FoundationLibraryCalibrationParameter *parameter =
+            &source->parameters[index];
+        boaro_calibration_parameters[index].id = parameter->id;
+        boaro_calibration_parameters[index].name = parameter->name;
+        boaro_calibration_parameters[index].unit = parameter->unit;
+        boaro_calibration_parameters[index].minimum = parameter->minimum;
+        boaro_calibration_parameters[index].maximum = parameter->maximum;
+        boaro_calibration_parameters[index].initial = parameter->initial;
+    }
+    boaro_calibration_descriptor.parameter_count = (uint8_t)count;
+    boaro_calibration_descriptor.parameters = boaro_calibration_parameters;
+    return &boaro_calibration_descriptor;
+}
+
 static int32_t boaro_fx_calibration_value(uint8_t selected, uint8_t parameter)
 {
     return selected < 2u && parameter < FOUNDATION_LIBRARY_MAX_CALIBRATION_PARAMETERS
@@ -239,7 +275,7 @@ static void boaro_sync_page(uint8_t page)
     voice.midi_page = page == BOARO_PAGE_MIDI;
     voice.main_output_page = page == BOARO_PAGE_MAIN_OUTPUT;
     voice.product_screen = 0u;
-    voice.fx_calibration_page = 0u;
+    fm_calibration_exit(&voice.fx_calibration);
     if (page == BOARO_PAGE_FX_GERM_OD
         || page == BOARO_PAGE_FX_BASS_BALLS) {
         fm_fx_shell_enter(&voice.fx);
@@ -1347,25 +1383,25 @@ static void drain_buttons(void)
             voice.buttons = buttons;
             return;
         }
-        if (voice.fx.active && voice.fx_calibration_page) {
+        if (voice.fx.active && fm_calibration_active(&voice.fx_calibration)) {
             if (pressed & fx_mask) {
-                voice.fx_calibration_page = 0u;
+                fm_calibration_exit(&voice.fx_calibration);
                 voice.buttons = buttons;
                 return;
             }
             if (pressed & sel_mask) {
-                uint8_t count = boaro_fx_calibration_count(voice.fx.selected);
-                if (count) {
-                    voice.fx_calibration_page = (uint8_t)
-                        (voice.fx_calibration_page % count + 1u);
-                }
+                fm_calibration_advance(
+                    &voice.fx_calibration,
+                    boaro_calibration_for_selected(voice.fx.selected));
                 voice.buttons = buttons;
                 return;
             }
         }
         if (voice.fx.active && (pressed & sel_mask)
             && boaro_fx_calibration_count(voice.fx.selected)) {
-            voice.fx_calibration_page = 1u;
+            fm_calibration_advance(
+                &voice.fx_calibration,
+                boaro_calibration_for_selected(voice.fx.selected));
             voice.buttons = buttons;
             return;
         }
@@ -1468,7 +1504,7 @@ static void boaro_update_lights(void)
         bright_buttons |= 1u << B_PLAY;
     } else if (voice.fx.active) {
         bright_buttons |= 1u << B_FX;
-        if (voice.fx_calibration_page
+        if (fm_calibration_active(&voice.fx_calibration)
             || boaro_fx_calibration_count(voice.fx.selected))
             bright_buttons |= 1u << B_SEL;
         if (voice.arp.active)
@@ -1637,10 +1673,10 @@ static void drain_encoders(void)
         return;
     }
     if (voice.fx.active) {
-        if (voice.fx_calibration_page) {
-            const FoundationLibraryCalibrationDescriptor *calibration =
-                boaro_fx_calibration(voice.fx.selected);
-            uint8_t parameter = (uint8_t)(voice.fx_calibration_page - 1u);
+        if (fm_calibration_active(&voice.fx_calibration)) {
+            const FmCalibrationDescriptor *calibration =
+                boaro_calibration_for_selected(voice.fx.selected);
+            uint8_t parameter = (uint8_t)(voice.fx_calibration.page - 1u);
 
             (void)accelerated_encoder_delta(EN_SELECT,
                                              plat_enc(EN_SELECT));
@@ -1648,13 +1684,13 @@ static void drain_encoders(void)
                 int32_t delta = accelerated_encoder_delta(role,
                                                            plat_enc((int)role));
                 if (delta && calibration && parameter < calibration->parameter_count) {
-                    const FoundationLibraryCalibrationParameter *control =
-                        &calibration->parameters[parameter];
-                    voice.fx_calibration_values[voice.fx.selected][parameter] =
-                        foundation_library_clamp_calibration_parameter(
-                            control,
-                            voice.fx_calibration_values[voice.fx.selected][parameter]
-                                + delta);
+                    int32_t next;
+                    if (fm_calibration_adjust(
+                            calibration, voice.fx_calibration.page,
+                            voice.fx_calibration_values[voice.fx.selected][parameter],
+                            delta, &next))
+                        voice.fx_calibration_values[voice.fx.selected][parameter] =
+                            next;
                 }
             }
             return;
@@ -1737,6 +1773,7 @@ void app_init(void)
     FmArpOutput arp_output = {boaro_arp_note, boaro_arp_silence, &voice};
 
     voice = (BoaroOscillator){0};
+    fm_calibration_init(&voice.fx_calibration);
     foundation_library_germanium_od_init(&voice.germanium_od,
                                          BOARO_AUDIO_RATE);
     foundation_library_bassballs_init(&voice.bassballs, BOARO_AUDIO_RATE);
@@ -2349,33 +2386,6 @@ static void boaro_page_strings(char *number, char *count)
     boaro_int_text((int32_t)page_count, count);
 }
 
-static void boaro_calibration_label(const char *name, char *out)
-{
-    uint32_t index = 0u;
-
-    if (name) {
-        while (*name && index < 23u)
-            out[index++] = *name++;
-    }
-    if (index < 31u)
-        out[index++] = ' ';
-    if (index < 31u)
-        out[index++] = 'T';
-    if (index < 31u)
-        out[index++] = 'R';
-    if (index < 31u)
-        out[index++] = 'I';
-    if (index < 31u)
-        out[index++] = 'M';
-    if (index < 31u)
-        out[index++] = 'P';
-    if (index < 31u)
-        out[index++] = 'O';
-    if (index < 31u)
-        out[index++] = 'T';
-    out[index] = 0;
-}
-
 static void draw_midi_page(void)
 {
     char channel[8], tempo[8], note[8];
@@ -2440,42 +2450,32 @@ static void draw_fx_page(void)
 {
     const FmFxDescriptor *effect = fm_fx_shell_selected(&voice.fx);
 
-    if (voice.fx_calibration_page) {
-        const FoundationLibraryCalibrationDescriptor *calibration =
-            boaro_fx_calibration(voice.fx.selected);
-        uint8_t parameter = (uint8_t)(voice.fx_calibration_page - 1u);
-        if (!calibration || parameter >= calibration->parameter_count) {
-            voice.fx_calibration_page = 0u;
-        } else {
-            const FoundationLibraryCalibrationParameter *control =
-                &calibration->parameters[parameter];
-            char page_number[16], page_count[16], value[16], label[32];
+    if (fm_calibration_active(&voice.fx_calibration)) {
+        const FmCalibrationDescriptor *calibration =
+            boaro_calibration_for_selected(voice.fx.selected);
+        const FmCalibrationParameter *control = fm_calibration_parameter(
+            calibration, voice.fx_calibration.page);
+        char page_number[16], page_count[16], value[16], label[32];
+        FmCalibrationRenderModel model;
 
-            boaro_int_text((int32_t)voice.fx_calibration_page, page_number);
-            boaro_int_text((int32_t)calibration->parameter_count, page_count);
+        if (!control) {
+            fm_calibration_exit(&voice.fx_calibration);
+        } else {
+            boaro_int_text((int32_t)voice.fx_calibration.page, page_number);
+            boaro_int_text((int32_t)fm_calibration_page_count(calibration),
+                           page_count);
             boaro_int_text(boaro_fx_calibration_value(
-                voice.fx.selected, parameter), value);
-            boaro_calibration_label(control->name, label);
-            fm_render_begin(&boaro_render_ops);
-            fm_render_text(&boaro_render_ops, 8, 10, "FX CAL",
-                           FM_RENDER_TITLE);
-            fm_render_text(&boaro_render_ops, 184, 10, "HOME EXIT",
-                           FM_RENDER_LABEL);
-            fm_standard_render_page_indicator(&boaro_render_ops,
-                                              page_number, page_count);
-            fm_render_text(&boaro_render_ops, 8, 42,
-                           effect ? effect->name : "", FM_RENDER_HEADING);
-            fm_render_text(&boaro_render_ops, 8, 96, label,
-                           FM_RENDER_LABEL);
-            fm_render_text(&boaro_render_ops, 8, 116, value,
-                           FM_RENDER_VALUE);
-            fm_render_text(&boaro_render_ops, 72, 116, control->unit,
-                           FM_RENDER_UNIT);
-            fm_render_text(&boaro_render_ops, 8, 222,
-                           "SEL: NEXT CALIBRATE", FM_RENDER_LABEL);
-            fm_render_text(&boaro_render_ops, 8, 232,
-                           "FX: NORMAL FX PAGE", FM_RENDER_DIM);
-            fm_render_end(&boaro_render_ops);
+                voice.fx.selected, (uint8_t)(voice.fx_calibration.page - 1u)),
+                value);
+            fm_calibration_label(control->name, label, sizeof label);
+            model.active = 1u;
+            model.effect_name = effect ? effect->name : "FX";
+            model.page_number = page_number;
+            model.page_count = page_count;
+            model.parameter_name = label;
+            model.value = value;
+            model.unit = control->unit;
+            fm_standard_render_calibration(&boaro_render_ops, &model);
             return;
         }
     }
@@ -3309,7 +3309,7 @@ static uint32_t product_ui_signature(void)
     signature = (signature ^ (uint32_t)voice.product_screen) * 16777619u;
     signature = (signature ^ (uint32_t)voice.fx.active) * 16777619u;
     signature = (signature ^ (uint32_t)voice.fx.selected) * 16777619u;
-    signature = (signature ^ (uint32_t)voice.fx_calibration_page) * 16777619u;
+    signature = (signature ^ (uint32_t)voice.fx_calibration.page) * 16777619u;
     for (uint32_t effect = 0; effect < 2u; ++effect)
         for (uint32_t parameter = 0;
              parameter < FOUNDATION_LIBRARY_MAX_CALIBRATION_PARAMETERS;
@@ -3628,7 +3628,7 @@ int app_expect(const char *what, int *got)
     else if (same_text(what, "fx_page"))
         *got = voice.fx.active;
     else if (same_text(what, "fx_cal_page"))
-        *got = voice.fx_calibration_page;
+        *got = voice.fx_calibration.page;
     else if (same_text(what, "fx_page_number"))
         *got = (int)fm_page_controller_page_number(
             &voice.pages, boaro_pages, BOARO_PAGE_COUNT);

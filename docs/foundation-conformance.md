@@ -7,7 +7,7 @@ correction or capability.
 ## Foundation snapshot
 
 - Source: `https://github.com/BridgeTech-Agent-Lab/foundation`
-- Commit: `e34e882b573d94885fe5dce50e6eef06618fb000`
+- Commit: `f26c70972c23e23af5012a48b2524f11910edb70`
 - Adopted correction: random ARP ordinal selection now uses upper PRNG state
   bits, avoiding short four- and eight-note cycles while retaining the
   no-immediate-repeat rule.
@@ -34,6 +34,12 @@ their compiled Library defaults on boot.
 
 The product keeps its own page descriptors, parameter presentation, bypass
 state, and internal-signal adapter. The Library owns the shared Q23 DSP.
+
+BoarO now adapts Foundation Library calibration metadata into Foundation's
+shared `FmCalibrationDescriptor`, `FmCalibrationState`, bounded adjustment
+helpers, and standard `FX CAL` renderer. The two existing one-page MIX
+calibration views retain their behavior while no longer owning a duplicate
+calibration-page contract.
 
 ## Adopted Foundation services
 
