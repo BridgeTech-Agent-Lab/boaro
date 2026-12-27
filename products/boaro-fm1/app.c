@@ -1667,8 +1667,6 @@ static void drain_encoders(void)
             BOARO_PONG_FIELD_BOTTOM - BOARO_PONG_PADDLE_HALF_HEIGHT);
         return;
     }
-    if (voice.developer_ui && voice.dev.page < FM_DEV_PAGE_COUNT)
-        return;
     if (!voice.developer_ui) {
         preset_delta = accelerated_encoder_delta(EN_PRESET, plat_enc(EN_PRESET));
         if (preset_delta)

@@ -577,7 +577,7 @@ expect dev_page 3
 tap SEL
 wait 30
 expect dev_page 4
-expect page 1
+expect page 2
 tap OCT+
 wait 30
 expect mode 1
@@ -774,7 +774,7 @@ wait 30
 tap SEL
 wait 30
 expect dev_page 4
-expect page 1
+expect page 2
 expect para0 17
 expect para1 127
 reboot
@@ -786,6 +786,6 @@ wait 30
 tap SEL
 wait 30
 expect dev_page 4
-expect page 1
+expect page 2
 expect para0 17
 expect para1 127
