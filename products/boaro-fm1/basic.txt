@@ -670,6 +670,13 @@ expect note -1
 # Preset changes are BoarO's persistence boundary. Save a known Variable
 # cutoff, select Toro, verify Toro survives reboot, then return to Variable and
 # verify the working value survives a second reboot.
+# Establish the Variable baseline explicitly before testing persistence. The
+# preceding product tests are intentionally independent of the saved preset.
+press REC
+wait 1600
+expect mode 0
+release REC
+wait 600
 release EDIT
 reboot
 wait 30
